@@ -4,6 +4,22 @@
 
 tok_mcp는 서비스 종류와 예상 사용자 수를 받아 클라우드 설계 초안을 만듭니다. 결과는 팀에서 검토할 `ARCHITECTURE.md`와 코딩 도구에 전달할 `.ai-context.yaml`입니다.
 
+## 정적 Next.js 사이트에 서버가 필요할까?
+
+이 데모의 설계에는 **S3 저장소만 있고 상시 서버와 DB는 없습니다.** 서울 리전에 정적 파일 50GB를 저장할 때 월 기본료는 **$1.25**입니다. 요청·전송·CDN·세금은 별도입니다.
+
+[![30초 정적 배포 데모 보기](https://raw.githubusercontent.com/SeongminJaden/tok_mcp/main/demo/next-static/media/poster-ko.png)](https://github.com/SeongminJaden/tok_mcp/blob/main/demo/next-static/media/deployment-study.mp4)
+
+[30초 영상 보기](https://github.com/SeongminJaden/tok_mcp/blob/main/demo/next-static/media/deployment-study.mp4) · [인터랙티브 설계 비교 내려받기](https://github.com/SeongminJaden/tok_mcp/raw/refs/heads/main/demo/next-static/sample/explorer.html) · [설계 문서 결과](https://github.com/SeongminJaden/tok_mcp/blob/main/demo/next-static/sample/ARCHITECTURE.md) · [YAML 결과](https://github.com/SeongminJaden/tok_mcp/blob/main/demo/next-static/sample/.ai-context.yaml)
+
+**Node.js 22 이상과 npm이 있는 환경에서 새 디렉터리를 열고 실행하세요.**
+
+```sh
+git clone --depth 1 https://github.com/SeongminJaden/tok_mcp.git && cd tok_mcp/demo/next-static && npm ci && npm run demo && npm run preview
+```
+
+[로컬 데모](http://127.0.0.1:4173)에서 정적 사이트·서버와 DB·호스팅 미정을 전환하고, 각 설계의 두 파일을 받을 수 있습니다. 내려받은 비교 화면은 오프라인에서도 열립니다. 명령을 실행하면 실제 정적 빌드는 `out/`, 기본 설계 문서는 `out/results/static/`에 생성됩니다. AWS 계정은 필요 없습니다.
+
 ## 라이브러리로 사용하기
 
 ```sh

@@ -4,6 +4,22 @@
 
 tok_mcp drafts a cloud architecture from a workload type and an expected daily user count. It returns two files: `ARCHITECTURE.md` for design review and `.ai-context.yaml` for coding tools.
 
+## Does a static Next.js site need a server?
+
+For this export, the plan contains **S3 storage, zero always-on servers and zero databases**. At 50 GB in Seoul the storage baseline is **$1.25/month**. Requests, transfer, CDN and tax are extra.
+
+[![Watch the 30-second deployment demo](https://raw.githubusercontent.com/SeongminJaden/tok_mcp/main/demo/next-static/media/poster-en.png)](https://github.com/SeongminJaden/tok_mcp/blob/main/demo/next-static/media/deployment-study.mp4)
+
+[Watch the 30-second video](https://github.com/SeongminJaden/tok_mcp/blob/main/demo/next-static/media/deployment-study.mp4) · [Download the interactive study](https://github.com/SeongminJaden/tok_mcp/raw/refs/heads/main/demo/next-static/sample/explorer.html) · [Architecture output](https://github.com/SeongminJaden/tok_mcp/blob/main/demo/next-static/sample/ARCHITECTURE.md) · [YAML output](https://github.com/SeongminJaden/tok_mcp/blob/main/demo/next-static/sample/.ai-context.yaml)
+
+**Run it from a fresh directory with Node.js 22 or later and npm.**
+
+```sh
+git clone --depth 1 https://github.com/SeongminJaden/tok_mcp.git && cd tok_mcp/demo/next-static && npm ci && npm run demo && npm run preview
+```
+
+Open [the local demo](http://127.0.0.1:4173). Switch between static hosting, a server with a database and undecided hosting, then download the matching files. The standalone HTML also opens offline. The command builds the real Next.js export in `out/` and writes both documents to `out/results/static/`. It leaves your AWS account untouched.
+
 ## Use from Node.js
 
 ```sh

@@ -1,0 +1,17 @@
+{
+  "name": "tok-next-static-demo",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "demo": "node generate.mjs && next build --webpack && node verify.mjs",
+    "preview": "serve out -l tcp://127.0.0.1:4173"
+  },
+  "dependencies": {
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tok_mcp": "0.3.0"
+  },
+  "devDependencies": { "serve": "14.2.4" }
+}

@@ -1,0 +1,31 @@
+schema_version: 2
+status: proposed
+project:
+  name: field-notes
+architecture:
+  platform: aws
+  region: ap-northeast-2
+deployment:
+  runtime: static
+  database: none
+starter:
+  language: javascript
+  framework: Next.js (App Router)
+  orm: null
+  entrypoints:
+    - app/layout.jsx
+    - app/page.jsx
+    - next.config.mjs
+compute: null
+database: null
+storage:
+  static:
+    service: s3
+networking: null
+dev_guide:
+  language: javascript
+  framework: Next.js (App Router)
+  orm: 미선택
+  env_vars: []
+  constraints: []
+estimated_cost: $1.25/month
