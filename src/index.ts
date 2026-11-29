@@ -13,3 +13,5 @@ export function generateArchitectureDocs(design: ArchitecturePlan) {
     ".ai-context.yaml": generateAiContextYaml({ ...design, meta }),
   };
 }
+
+export { evaluateContextArchitectures, type ContextEvaluationInput } from "./context-evaluation.js";

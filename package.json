@@ -44,7 +44,8 @@
     "README.md",
     "README.en.md",
     "PRICING.md",
-    "examples"
+    "examples",
+    "skills"
   ],
   "types": "./dist/index.d.ts",
   "repository": {

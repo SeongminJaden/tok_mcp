@@ -32,7 +32,7 @@ test("stdio에서 설계 → 문서 재생성 → 같은 비용 산정", async (
   const client = new Client({ name: "consumer", version: "1" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: ["dist/cli.js"] }));
   try {
-    assert.equal((await client.listTools()).tools.length, 6);
+    assert.equal((await client.listTools()).tools.length, 7);
     const result = await client.callTool({ name: "design_architecture", arguments: input });
     const { design, files } = result.structuredContent;
     const docs = await client.callTool({ name: "generate_docs", arguments: { design } });

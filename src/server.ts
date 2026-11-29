@@ -5,6 +5,8 @@ import {
   ListToolsRequestSchema,
 } from "@modelcontextprotocol/sdk/types.js";
 
+import { workspaceTools, handleWorkspace } from "./tools/workspace.js";
+import { handleContextEvaluation } from "./tools/evaluate-context.js";
 import { tools, ToolName } from "./tools/index.js";
 import { handleDesignArchitecture } from "./tools/design-architecture.js";
 import { handleGetAwsReference } from "./tools/get-aws-reference.js";
@@ -15,7 +17,7 @@ import { handleGenerateDocs } from "./tools/generate-docs.js";
 
 export const { version } = createRequire(import.meta.url)("../package.json");
 
-export function createServer() {
+export function createServer(local?: { healthUrl?: string }) {
   // 서버 인스턴스 생성
   const server = new Server(
     {
@@ -31,7 +33,7 @@ export function createServer() {
 
   // 도구 목록 요청 핸들러
   server.setRequestHandler(ListToolsRequestSchema, async () => {
-    return { tools };
+    return { tools: local ? [...tools, ...workspaceTools] : tools };
   });
 
   // 도구 호출 요청 핸들러
@@ -39,7 +41,11 @@ export function createServer() {
     const { name, arguments: args } = request.params;
 
     try {
+      if (local && workspaceTools.some(tool => tool.name === name)) return await handleWorkspace(name, args ?? {}, local.healthUrl);
       switch (name as ToolName) {
+        case "evaluate_context_architectures":
+          return handleContextEvaluation(args);
+
         case "design_architecture":
           return await handleDesignArchitecture(args);
 

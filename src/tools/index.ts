@@ -2,6 +2,7 @@
  * MCP 도구 정의
  */
 
+import { contextEvaluationTool } from "./evaluate-context.js";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
 
 const filesSchema = {
@@ -12,6 +13,7 @@ const filesSchema = {
 
 // 도구 정의 목록
 export const tools: Tool[] = [
+  contextEvaluationTool,
   {
     name: "design_architecture",
     description:
@@ -257,4 +259,5 @@ export type ToolName =
   | "recommend_cpu_arch"
   | "estimate_cost"
   | "get_scaling_strategy"
+  | "evaluate_context_architectures"
   | "generate_docs";

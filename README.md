@@ -28,7 +28,7 @@ console.log(files["ARCHITECTURE.md"]);
 
 ## 스타터에서 선택한 스택 전달하기
 
-GitHub의 0.3.0 소스에서 사용할 수 있습니다. 이 버전을 시험하려면 저장소 루트에서 `npm ci && npm pack`을 실행하고, 소비 프로젝트에서 생성된 `tok_mcp-0.3.0.tgz`를 설치하세요. 아래 MCP 설정의 0.2.0은 기존 공개 버전입니다. 소스 빌드를 MCP로 실행하려면 설정의 command에 `node`, args에 빌드된 `dist/cli.js`의 절대 경로를 지정하세요.
+이 API는 0.3.0부터 사용할 수 있습니다. 소비 프로젝트에서 `npm install tok_mcp@0.3.0`으로 설치하세요.
 
 ```js
 const design = designArchitecture({
@@ -56,7 +56,7 @@ MCP 설정 파일에 아래 항목을 추가합니다. 연결 후 `design_archit
 ```json
 {
   "mcpServers": {
-    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.2.0"] }
+    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.3.0"] }
   }
 }
 ```
@@ -70,3 +70,23 @@ MCP 설정 파일에 아래 항목을 추가합니다. 연결 후 `design_archit
 개발 환경에서는 `npm ci && npm test`로 빌드와 통합 테스트를 실행합니다.
 
 [GitHub](https://github.com/SeongminJaden/tok_mcp) · [npm](https://www.npmjs.com/package/tok_mcp) · [Buy Me a Coffee](https://buymeacoffee.com/tok_coding) · MIT
+
+## 문서 QA 설계 평가와 로컬 운영
+
+`evaluate_context_architectures`에 다음 입력을 주면 긴 문맥 직접 입력, 검색 후 생성, 재정렬 후 생성의 실험 절차를 돌려줍니다.
+
+```json
+{"targets":{"minGroundedRate":0.9,"maxP95Ms":1500,"maxUsdPer1000":3,"minQueries":100}}
+```
+
+측정이 끝나면 `runs`에 파이프라인별 `pipeline`과 `observations` 배열을 추가합니다. 각 행은 `queryId, correct, supported, latencyMs, costUsd`입니다. 같은 질문 집합을 사용해야 합니다. 정답과 근거를 모두 만족한 비율, 최근접 순위 p95, 요청 1,000건 환산 비용을 비교합니다. 표본이 충분하면 목표를 만족한 후보 중 세 지표에서 다른 후보에 밀리지 않는 조합을 반환합니다. 모델 호출, 채점, 부하 테스트는 호출자가 수행합니다. 설계 근거는 [OpenDC-Infer-LC](https://aclanthology.org/2026.emnlp-industry.64/), [근거 기반 QA 평가 연구](https://aclanthology.org/2026.findings-emnlp.2222/), [검색 기준선 연구](https://aclanthology.org/2025.emnlp-main.1656/)입니다.
+
+로컬 작업은 stdio 설정의 env에 `TOK_WORKSPACE_ROOT`를 절대경로로 지정해 활성화합니다. 모니터링에는 이미 실행 중인 서비스의 `TOK_HEALTH_URL`(예: `http://127.0.0.1:3000/health`)도 지정합니다.
+
+| 도구 | 동작 |
+|---|---|
+| write_architecture_artifact | 요구사항으로 ARCHITECTURE.md 또는 .ai-context.yaml 한 파일을 생성합니다. 내용이 같으면 unchanged, 다르면 기존 파일을 보존합니다. |
+| monitor_health | 고정된 로컬 HTTP 주소에서 1~6회 응답 헤더 도착 시간, 상태 코드, 상태 전환을 기록합니다. |
+| diagnose_workspace | package.json 형식·실행 스크립트, .npmrc의 TLS 검증과 직접 기록된 인증 값, .env.local 접근 권한을 점검합니다. |
+
+HTTP 배포에서는 파일 작업 도구를 노출하지 않습니다. Codex용 [운영 스킬](skills/tok-architecture-ops/SKILL.md)은 패키지에 포함됩니다.
