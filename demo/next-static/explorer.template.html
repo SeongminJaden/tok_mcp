@@ -13,6 +13,7 @@ h1{font-size:clamp(32px,5vw,58px);line-height:1.12;letter-spacing:-.05em;margin:
 h2{font-size:15px;margin:0 0 20px;font-weight:600}#path{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:62px}.node{background:#fcfbf4;border:1px solid #859e8f;padding:10px 12px;border-radius:6px;font:600 14px monospace}
 #component{margin:18px 0 0;font-size:14px}.amount{font-weight:700;font-size:clamp(34px,5vw,57px);letter-spacing:-.045em;line-height:1.05;color:#baf6aa}.bill p{margin:10px 0 0;line-height:1.55;color:#e5efe7}.downloads{justify-content:flex-start;margin:18px 0 0}.downloads a{text-decoration:none;font:600 13px monospace;background:#fff}
 @media(max-width:650px){main{padding-top:16px}.scene{grid-template-columns:1fr}.map,.bill{padding:16px}h2{margin-bottom:10px}.switch{margin-top:16px}}
+.install{margin-top:32px;padding-top:24px;border-top:1px solid #a9b8ad}.install h2{font-size:24px;margin:0}.install h3{font-size:17px;margin-bottom:4px}.install p{line-height:1.55;margin:4px 0 10px}.snippet{border:1px solid #a6b7ab;background:#fff;border-radius:8px;padding:14px}.snippet pre{margin:0 0 12px;overflow-x:auto;line-height:1.45}.snippet button{background:#183b36;color:white;border:0;border-radius:5px;padding:8px 14px;font:inherit;cursor:pointer}
 </style>
 <main><header><b class="brand">tok_mcp</b><button class="lang" type="button" id="lang"></button></header>
 <h1 id="title"></h1><div class="meta">Next.js App Router · tok_mcp 0.3.0</div>
@@ -20,6 +21,20 @@ h2{font-size:15px;margin:0 0 20px;font-weight:600}#path{display:flex;align-items
 <section class="scene" aria-live="polite"><div class="map"><h2 id="mapTitle"></h2><div id="path"></div><p id="component"></p></div>
 <div class="bill"><h2 id="costTitle"></h2><strong class="amount" id="cost"></strong><p id="basis"></p></div></section>
 <div class="downloads" id="files"></div>
+<section class="install" aria-labelledby="installTitle">
+<h2 id="installTitle"></h2>
+<h3 id="npmTitle"></h3><p id="npmHint"></p>
+<div class="snippet"><pre><code id="npmCode">npm install tok_mcp</code></pre><button type="button" data-source="npmCode" id="npmCopy"></button></div>
+<h3 id="mcpTitle"></h3><p id="mcpHint"></p>
+<div class="snippet"><pre><code id="mcpCode">{
+  "mcpServers": {
+    "tok_mcp": {
+      "command": "npx",
+      "args": ["-y", "tok_mcp@0.3.0"]
+    }
+  }
+}</code></pre><button type="button" data-source="mcpCode" id="mcpCopy"></button></div>
+<p role="status" id="copyStatus"></p></section>
 <nav class="downloads" aria-label="Project links"><a href="https://github.com/SeongminJaden/tok_mcp" target="_blank" rel="noopener">GitHub ↗</a><a href="https://www.npmjs.com/package/tok_mcp" target="_blank" rel="noopener">npm ↗</a></nav></main>
 <script type="application/json" id="data"><!--TOK_DATA--></script>
 <script>
@@ -30,10 +45,32 @@ const copy={
 };
 let language=location.hash==="#ko"?"ko":"en", selected=0, urls=[];
 const el=id=>document.getElementById(id);
+const installText={
+ en:{installTitle:"Use tok_mcp in your project",npmTitle:"Install the Node.js library",npmHint:"Run this command in your project directory.",npmCopy:"Copy npm command",mcpTitle:"Connect your MCP client",mcpHint:"For Cursor, merge this entry into .cursor/mcp.json. Save and enable tok_mcp in the MCP settings. The client runs it with npx.",mcpCopy:"Copy MCP settings",ok:"Copied to clipboard.",manual:"Text selected. Press Ctrl+C or ⌘C to copy."},
+ ko:{installTitle:"내 프로젝트에서 tok_mcp 쓰기",npmTitle:"Node.js 라이브러리 설치",npmHint:"프로젝트 폴더에서 실행하세요.",npmCopy:"npm 명령어 복사",mcpTitle:"MCP 클라이언트 연결",mcpHint:"Cursor에서는 .cursor/mcp.json의 mcpServers에 아래 tok_mcp 항목을 추가하세요. 저장한 뒤 MCP 설정에서 tok_mcp를 켜면 npx로 실행됩니다.",mcpCopy:"MCP 설정 복사",ok:"클립보드에 복사했습니다.",manual:"선택된 내용을 Ctrl+C 또는 ⌘C로 복사하세요."}
+};
+for(const button of document.querySelectorAll("[data-source]")){
+ button.onclick=async()=>{
+  const code=el(button.dataset.source);
+  try{
+   await navigator.clipboard.writeText(code.textContent);
+   el("copyStatus").textContent=installText[language].ok;
+  }catch{
+   const range=document.createRange();
+   range.selectNodeContents(code);
+   const selection=window.getSelection();
+   selection.removeAllRanges();
+   selection.addRange(range);
+   el("copyStatus").textContent=installText[language].manual;
+  }
+ };
+}
 const buttons=results.map((_,i)=>{const b=document.createElement("button");b.type="button";b.onclick=()=>{selected=i;render()};document.querySelector(".switch").append(b);return b});
 el("lang").onclick=()=>{language=language==="en"?"ko":"en";render()};
 function render(){
  const t=copy[language], {plan,files}=results[selected]; document.documentElement.lang=language;
+ for(const id of ["installTitle","npmTitle","npmHint","npmCopy","mcpTitle","mcpHint","mcpCopy"]) el(id).textContent=installText[language][id];
+ el("copyStatus").textContent="";
  el("title").textContent=t.title;el("lang").textContent=language==="en"?"한국어":"English";
  buttons.forEach((b,i)=>{b.textContent=t.scenarios[i];b.setAttribute("aria-pressed",String(i===selected))});
  el("mapTitle").textContent=t.map;el("costTitle").textContent=t.cost;el("basis").textContent=t.notes[selected];
