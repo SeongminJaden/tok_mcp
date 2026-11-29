@@ -1,4 +1,5 @@
 export default {
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
   output: "export",
   trailingSlash: true,
   outputFileTracingRoot: import.meta.dirname,

@@ -4,6 +4,8 @@
 
 tok_mcp drafts a cloud architecture from a workload type and an expected daily user count. It returns two files: `ARCHITECTURE.md` for design review and `.ai-context.yaml` for coding tools.
 
+[**Try the deployment study in your browser →**](https://seongminjaden.github.io/tok_mcp/)
+
 ## Does a static Next.js site need a server?
 
 For this export, the plan contains **S3 storage, zero always-on servers and zero databases**. At 50 GB in Seoul the storage baseline is **$1.25/month**. Requests, transfer, CDN and tax are extra.

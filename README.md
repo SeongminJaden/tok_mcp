@@ -4,6 +4,8 @@
 
 tok_mcp는 서비스 종류와 예상 사용자 수를 받아 클라우드 설계 초안을 만듭니다. 결과는 팀에서 검토할 `ARCHITECTURE.md`와 코딩 도구에 전달할 `.ai-context.yaml`입니다.
 
+[**설치 없이 배포 설계 비교하기 →**](https://seongminjaden.github.io/tok_mcp/explorer.html#ko)
+
 ## 정적 Next.js 사이트에 서버가 필요할까?
 
 이 데모의 설계에는 **S3 저장소만 있고 상시 서버와 DB는 없습니다.** 서울 리전에 정적 파일 50GB를 저장할 때 월 기본료는 **$1.25**입니다. 요청·전송·CDN·세금은 별도입니다.
