@@ -14,11 +14,31 @@ h2{font-size:15px;margin:0 0 20px;font-weight:600}#path{display:flex;align-items
 #component{margin:18px 0 0;font-size:14px}.amount{font-weight:700;font-size:clamp(34px,5vw,57px);letter-spacing:-.045em;line-height:1.05;color:#baf6aa}.bill p{margin:10px 0 0;line-height:1.55;color:#e5efe7}.downloads{justify-content:flex-start;margin:18px 0 0}.downloads a{text-decoration:none;font:600 13px monospace;background:#fff}
 @media(max-width:650px){main{padding-top:16px}.scene{grid-template-columns:1fr}.map,.bill{padding:16px}h2{margin-bottom:10px}.switch{margin-top:16px}}
 .install{margin-top:32px;padding-top:24px;border-top:1px solid #a9b8ad}.install h2{font-size:24px;margin:0}.install h3{font-size:17px;margin-bottom:4px}.install p{line-height:1.55;margin:4px 0 10px}.snippet{border:1px solid #a6b7ab;background:#fff;border-radius:8px;padding:14px}.snippet pre{margin:0 0 12px;overflow-x:auto;line-height:1.45}.snippet button{background:#183b36;color:white;border:0;border-radius:5px;padding:8px 14px;font:inherit;cursor:pointer}
+.map{color:#e7f5e8;background-color:#193b37;background-image:radial-gradient(#426058 1px,transparent 1px);background-size:12px 12px}
+.bill{background:#d6e6be;color:#193b37}.bill .amount,.bill p{color:inherit}
+#path{flex-wrap:nowrap;gap:0;min-height:100px}.node{position:relative;min-width:0;text-align:center;overflow-wrap:anywhere;color:#f3f9ee;background:#234b45;border-color:#74988c;box-shadow:0 3px 0 #132d29}
+.wire{height:2px;flex:1;min-width:14px;position:relative;background:#729588}.wire::after{content:"";position:absolute;width:7px;height:7px;left:0;top:50%;border-radius:50%;background:#d0fc80;opacity:0}
+#trace{margin-top:16px;padding:7px 12px;font:600 13px system-ui;color:#edffe6;background:#234b45;border:1px solid #91b1a5;border-radius:16px;cursor:pointer}#trace:hover{background:#326052}
+@media(min-width:651px) and (max-width:830px),(max-width:430px){
+ #path{flex-direction:column;align-items:flex-start;padding:8px 0}.node{min-width:120px}.wire{flex:none;width:2px;height:18px;min-width:0;margin-left:60px}.wire::after{left:50%;top:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ button,.downloads a{transition:background-color .18s,transform .18s}button:active,.downloads a:active{transform:translateY(1px)}
+ #path.tracing .node{animation:signal-node .55s ease-out var(--delay) both}
+ #path.tracing .wire::after{animation:signal-wire .48s linear var(--delay) both}
+ @keyframes signal-node{0%,100%{background:#234b45}40%{background:#466d40;border-color:#d0fc80;box-shadow:0 0 0 4px #c8fa7828}}
+ @keyframes signal-wire{0%{opacity:0;transform:translate(-50%,-50%)}12%,88%{opacity:1}100%{opacity:0;left:100%;transform:translate(-50%,-50%)}}
+}
+@media(prefers-reduced-motion:no-preference) and (min-width:651px) and (max-width:830px),(prefers-reduced-motion:no-preference) and (max-width:430px){
+ #path.tracing .wire::after{animation-name:signal-down}
+ @keyframes signal-down{0%{opacity:0;transform:translate(-50%,-50%)}12%,88%{opacity:1}100%{opacity:0;top:100%;transform:translate(-50%,-50%)}}
+}
+@media(prefers-reduced-motion:reduce){#trace{display:none}}
 </style>
 <main><header><b class="brand">tok_mcp</b><button class="lang" type="button" id="lang"></button></header>
 <h1 id="title"></h1><div class="meta">Next.js App Router · tok_mcp 0.3.0</div>
 <div class="switch" role="group" aria-label="Deployment scenario"></div>
-<section class="scene" aria-live="polite"><div class="map"><h2 id="mapTitle"></h2><div id="path"></div><p id="component"></p></div>
+<section class="scene" aria-live="polite"><div class="map"><h2 id="mapTitle"></h2><div id="path"></div><p id="component"></p><button type="button" id="trace"></button></div>
 <div class="bill"><h2 id="costTitle"></h2><strong class="amount" id="cost"></strong><p id="basis"></p></div></section>
 <div class="downloads" id="files"></div>
 <section class="install" aria-labelledby="installTitle">
@@ -67,6 +87,12 @@ for(const button of document.querySelectorAll("[data-source]")){
 }
 const buttons=results.map((_,i)=>{const b=document.createElement("button");b.type="button";b.onclick=()=>{selected=i;render()};document.querySelector(".switch").append(b);return b});
 el("lang").onclick=()=>{language=language==="en"?"ko":"en";render()};
+el("trace").onclick=()=>{
+ const path=el("path");
+ path.classList.remove("tracing");
+ void path.offsetWidth;
+ path.classList.add("tracing");
+};
 function render(){
  const t=copy[language], {plan,files}=results[selected]; document.documentElement.lang=language;
  for(const id of ["installTitle","npmTitle","npmHint","npmCopy","mcpTitle","mcpHint","mcpCopy"]) el(id).textContent=installText[language][id];
@@ -76,7 +102,25 @@ function render(){
  el("mapTitle").textContent=t.map;el("costTitle").textContent=t.cost;el("basis").textContent=t.notes[selected];
  el("cost").textContent=plan.meta.estimatedCost.startsWith("$")?plan.meta.estimatedCost.split("/")[0]:t.unknown;
  const nodes=selected===0?[t.browser,plan.storage.static.service.toUpperCase(),t.files]:selected===1?[t.browser,plan.networking.loadBalancer,plan.compute.service,plan.database.primary.service]:[t.browser,t.choice];
- el("path").replaceChildren();nodes.forEach((n,i)=>{if(i)el("path").append("→");const tag=document.createElement("span");tag.className="node";tag.textContent=n;el("path").append(tag)});
+ const path=el("path");
+ path.replaceChildren();
+ path.classList.toggle("tracing",selected!==2);
+ el("trace").hidden=selected===2;
+ el("trace").textContent=language==="ko"?"▶ 요청 흐름 다시 보기":"▶ Replay request flow";
+ nodes.forEach((name,index)=>{
+  if(index){
+   const wire=document.createElement("span");
+   wire.className="wire";
+   wire.setAttribute("aria-hidden","true");
+   wire.style.setProperty("--delay",((index-1)*650+180)+"ms");
+   path.append(wire);
+  }
+  const node=document.createElement("span");
+  node.className="node";
+  node.style.setProperty("--delay",(index*650)+"ms");
+  node.textContent=name;
+  path.append(node);
+ });
  el("component").textContent=selected===0?t.no:selected===2?t.pending:t.server+" · "+plan.database.primary.type;
  urls.forEach(u=>URL.revokeObjectURL(u));urls=[];el("files").replaceChildren();
  Object.entries(files).forEach(([name,body])=>{const url=URL.createObjectURL(new Blob([body],{type:"text/plain;charset=utf-8"}));urls.push(url);const a=document.createElement("a");a.href=url;a.download=name;a.textContent="↓ "+name;el("files").append(a)});
