@@ -34,14 +34,22 @@ h2{font-size:15px;margin:0 0 20px;font-weight:600}#path{display:flex;align-items
  @keyframes signal-down{0%{opacity:0;transform:translate(-50%,-50%)}12%,88%{opacity:1}100%{opacity:0;top:100%;transform:translate(-50%,-50%)}}
 }
 @media(prefers-reduced-motion:reduce){#trace{display:none}}
+body{background:#f6f3ec;color:#211e36;font-family:"DM Sans",system-ui,sans-serif}main{max-width:1200px}header{border-color:#c8c3cf}.hero{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;align-items:center;padding:30px 0 12px}.hero h1{font-size:clamp(40px,5.7vw,80px);max-width:14ch;line-height:1.04;margin:0 0 20px;word-break:keep-all}.hero a{display:inline-block;margin-top:18px;color:#fff;background:#5436a5;border-radius:30px;padding:11px 18px;font-weight:650;text-decoration:none}
+.model{height:215px;position:relative;isolation:isolate;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse at 70% 10%,#44376b,#211e36 72%);--plate:#c9adff}.model::before{content:"";position:absolute;inset:-60%;background-image:linear-gradient(#a69ac52b 1px,transparent 1px),linear-gradient(90deg,#a69ac52b 1px,transparent 1px);background-size:30px 30px;transform:rotate(-30deg) skewX(28deg)}
+.plate{position:absolute;left:50%;top:50%;width:112px;height:110px;border:2px solid var(--plate);border-radius:15px;background:repeating-linear-gradient(90deg,transparent 0 14px,#ffffff24 15px),linear-gradient(135deg,#8477bb,#483969);box-shadow:5px 6px 0 #392e50,6px 7px 0 var(--plate);transform:translate(-50%,calc(-50% + var(--lift))) rotate(-30deg) skewX(26deg) scaleY(.65)}
+.plate:first-child{--lift:43px}.plate:nth-child(2){--lift:3px}.plate:last-child{--lift:-36px;background:linear-gradient(120deg,#edddff,#ac84f1)}.model[data-scene="1"]{--plate:#ffb075}.model[data-scene="1"] .plate:last-child{background:linear-gradient(120deg,#ffe2c2,#dc8957);--lift:-48px}.model[data-scene="2"] .plate{background:transparent;border-style:dashed;box-shadow:none}
+.switch{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.switch button,.switch button[aria-pressed=true]{text-align:left;border-radius:12px;padding:14px 18px;font-weight:650}.switch button{background:#fffdf9;border-color:#c8c1cb}.switch button::after{content:attr(data-price);display:block;font:14px monospace;margin-top:7px}.switch button[aria-pressed=true]{background:#38285a;border-color:#38285a}
+.scene{border:0;border-radius:18px}.map{background-color:#252139;background-image:radial-gradient(#615671 1px,transparent 1px)}.bill{background:#e7d6ff}.bill .amount{font-size:clamp(40px,5vw,72px);color:#392350}.node{cursor:pointer}.node[aria-pressed=true]{outline:2px solid #f2c27f;outline-offset:3px}#component{min-height:2.7em;line-height:1.45}.install{scroll-margin-top:1rem}
+@media(prefers-reduced-motion:no-preference){.plate{transition:transform .45s,background .45s}.model:hover .plate:first-child{--lift:54px}.model:hover .plate:last-child{--lift:-50px}.switch button:hover{transform:translateY(-2px)}}
+@media(max-width:650px){.hero{grid-template-columns:1fr;gap:16px;padding-top:22px}.model{height:140px}.plate{width:85px;height:80px}.switch{gap:5px}.switch button,.switch button[aria-pressed=true]{padding:10px 7px;font-size:13px}.switch button::after{font-size:12px}.hero h1{max-width:17ch}}
 </style>
 <main><header><b class="brand">tok_mcp</b><button class="lang" type="button" id="lang"></button></header>
-<h1 id="title"></h1><div class="meta">Next.js App Router · tok_mcp 0.3.0</div>
+<div class="hero"><div><h1 id="title"></h1><div class="meta">Next.js App Router · tok_mcp 0.3.0</div><a id="installLink" href="#install"></a></div><div class="model" aria-hidden="true"><i class="plate"></i><i class="plate"></i><i class="plate"></i></div></div>
 <div class="switch" role="group" aria-label="Deployment scenario"></div>
 <section class="scene" aria-live="polite"><div class="map"><h2 id="mapTitle"></h2><div id="path"></div><p id="component"></p><button type="button" id="trace"></button></div>
 <div class="bill"><h2 id="costTitle"></h2><strong class="amount" id="cost"></strong><p id="basis"></p></div></section>
 <div class="downloads" id="files"></div>
-<section class="install" aria-labelledby="installTitle">
+<section id="install" class="install" aria-labelledby="installTitle">
 <h2 id="installTitle"></h2>
 <h3 id="npmTitle"></h3><p id="npmHint"></p>
 <div class="snippet"><pre><code id="npmCode">npm install tok_mcp</code></pre><button type="button" data-source="npmCode" id="npmCopy"></button></div>
@@ -85,6 +93,10 @@ for(const button of document.querySelectorAll("[data-source]")){
   }
  };
 }
+const descriptions={
+ en:[["Sends a request for the page.","S3 serves the exported site from object storage.","The browser receives prebuilt HTML, CSS and JavaScript."],["Sends the application request.","Routes incoming traffic to the application.","Runs the application code for each request.","Stores persistent application records."],["Requests a URL from the eventual host.","Choose a hosting target to complete the route."]],
+ ko:[["페이지를 열기 위해 요청을 보냅니다.","S3가 저장소에서 정적 사이트 파일을 제공합니다.","브라우저가 미리 빌드한 HTML, CSS, JavaScript를 받습니다."],["애플리케이션에 요청을 보냅니다.","들어온 요청을 애플리케이션으로 분배합니다.","요청을 받아 서버 코드를 실행합니다.","애플리케이션 데이터를 보관합니다."],["선택할 호스팅의 URL로 요청을 보냅니다.","호스팅을 선택하면 다음 경로가 정해집니다."]]
+};
 const buttons=results.map((_,i)=>{const b=document.createElement("button");b.type="button";b.onclick=()=>{selected=i;render()};document.querySelector(".switch").append(b);return b});
 el("lang").onclick=()=>{language=language==="en"?"ko":"en";render()};
 el("trace").onclick=()=>{
@@ -98,8 +110,10 @@ function render(){
  for(const id of ["installTitle","npmTitle","npmHint","npmCopy","mcpTitle","mcpHint","mcpCopy"]) el(id).textContent=installText[language][id];
  el("copyStatus").textContent="";
  el("title").textContent=t.title;el("lang").textContent=language==="en"?"한국어":"English";
- buttons.forEach((b,i)=>{b.textContent=t.scenarios[i];b.setAttribute("aria-pressed",String(i===selected))});
- el("mapTitle").textContent=t.map;el("costTitle").textContent=t.cost;el("basis").textContent=t.notes[selected];
+ buttons.forEach((b,i)=>{b.textContent=t.scenarios[i];b.dataset.price=results[i].plan.meta.estimatedCost.split("/")[0];if(i===2)b.dataset.price=t.unknown;b.setAttribute("aria-pressed",String(i===selected))});
+ document.querySelector(".model").dataset.scene=selected;
+ el("installLink").textContent=language==="ko"?"프로젝트에 설치하기 ↓":"Install in your project ↓";
+ el("mapTitle").textContent=t.map+(language==="ko"?" · 구성 요소 선택":" · Select a component");el("costTitle").textContent=t.cost;el("basis").textContent=t.notes[selected];
  el("cost").textContent=plan.meta.estimatedCost.startsWith("$")?plan.meta.estimatedCost.split("/")[0]:t.unknown;
  const nodes=selected===0?[t.browser,plan.storage.static.service.toUpperCase(),t.files]:selected===1?[t.browser,plan.networking.loadBalancer,plan.compute.service,plan.database.primary.service]:[t.browser,t.choice];
  const path=el("path");
@@ -115,7 +129,13 @@ function render(){
    wire.style.setProperty("--delay",((index-1)*650+180)+"ms");
    path.append(wire);
   }
-  const node=document.createElement("span");
+  const node=document.createElement("button");
+  node.type="button";
+  node.setAttribute("aria-pressed","false");
+  node.onclick=()=>{
+   for(const item of path.querySelectorAll(".node")) item.setAttribute("aria-pressed",String(item===node));
+   el("component").textContent=name+" · "+descriptions[language][selected][index];
+  };
   node.className="node";
   node.style.setProperty("--delay",(index*650)+"ms");
   node.textContent=name;
