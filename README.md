@@ -108,3 +108,16 @@ MCP 설정 파일에 아래 항목을 추가합니다. 연결 후 `design_archit
 | diagnose_workspace | package.json 형식·실행 스크립트, .npmrc의 TLS 검증과 직접 기록된 인증 값, .env.local 접근 권한을 점검합니다. |
 
 HTTP 배포에서는 파일 작업 도구를 노출하지 않습니다. Codex용 [운영 스킬](skills/tok-architecture-ops/SKILL.md)은 패키지에 포함됩니다.
+
+## 기존 프로젝트 분석 (개발 버전)
+
+저장소 루트에서 `npm ci` 후 아래 명령으로 데모를 분석합니다. 현재 배포된 0.3.0에는 포함되지 않습니다.
+
+```sh
+TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --dau 500
+TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --json
+```
+
+다른 Node 앱은 해당 앱 디렉터리에서 `node /절대경로/tok_mcp/dist/cli.js analyze`를 실행하세요. TOK_WORKSPACE_ROOT를 설정하면 그 경로가 우선합니다. 로컬 stdio MCP는 command로 node, args로 빌드된 cli.js 절대경로, env에 TOK_WORKSPACE_ROOT 절대경로를 지정한 뒤 `analyze_project`에 `{"dau":500}`을 전달합니다. 원격 HTTP에서는 사용할 수 없습니다.
+
+루트 package.json과 Next.js 설정 파일(js, mjs, ts)만 읽습니다. 의존성 및 개발 의존성에서 DB, 로그인, 저장소, 캐시, AI SDK 후보를 추립니다. 설정 코드와 빌드는 실행하지 않습니다. 실제 사용 여부, SSR, Server Actions, 외부 API는 별도 확인하세요. Next.js의 명시적 정적 출력은 저장소 요금만, 서버 후보는 DB 포함 여부별 web-api 예시를 표시합니다. 해석할 수 없는 구성은 보류합니다.

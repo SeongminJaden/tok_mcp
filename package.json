@@ -28,6 +28,7 @@
   "author": "seongminjaden",
   "license": "MIT",
   "dependencies": {
+    "@babel/parser": "^7.29.20",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "yaml": "^2.9.1"
   },

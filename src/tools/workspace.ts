@@ -1,3 +1,5 @@
+import { readSmallFile } from "./read-small.js";
+import { analyzeProject } from "./analyze-project.js";
 import { constants } from "node:fs";
 import { open, link, unlink } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -15,32 +17,14 @@ export const workspaceTools: Tool[] = [
       requirements: { type: "object", description: "Same input as design_architecture." },
       file: { type: "string", enum: ["ARCHITECTURE.md", ".ai-context.yaml"] },
     } } },
+  { name: "analyze_project", description: "Inspect local Node dependencies and Next.js export settings. Return deployment candidates and Seoul baseline costs without executing the project.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: { type: "object", additionalProperties: false, properties: { dau: { type: "integer", minimum: 0, default: 500 } } } },
   { name: "diagnose_workspace", description: "Inspect package.json, npm TLS/credential settings and .env.local permissions. Returns findings without file contents.",
     inputSchema: { type: "object", properties: {} } },
   { name: "monitor_health", description: "Sample the configured local HTTP health endpoint. Returns HTTP status, duration and transitions.",
     inputSchema: { type: "object", properties: { samples: { type: "integer", minimum: 1, maximum: 6 } } } },
 ];
-
-async function readSmallFile(name: string) {
-  let handle;
-  try {
-    handle = await open(name, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
-    const stat = await handle.stat();
-    if (!stat.isFile() || stat.size > 512 * 1024) throw new Error("unsupported_file");
-    const buffer = Buffer.alloc(512 * 1024 + 1);
-    let size = 0;
-    while (size < buffer.length) {
-      const { bytesRead } = await handle.read(buffer, size, buffer.length - size, null);
-      if (!bytesRead) break;
-      size += bytesRead;
-    }
-    if (size === buffer.length) throw new Error("unsupported_file");
-    return buffer.toString("utf8", 0, size);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw new Error(`Could not inspect regular file ${name}.`);
-  } finally { await handle?.close(); }
-}
 
 async function diagnose() {
   const findings: { file: string; code: string; action: string }[] = [];
@@ -128,6 +112,7 @@ async function monitor(endpoint: string | undefined, samples: unknown = 1) {
 export async function handleWorkspace(name: string, args: Record<string, unknown>, endpoint?: string) {
   let result;
   switch (name) {
+    case "analyze_project": result = await analyzeProject(args); break;
     case "diagnose_workspace": result = await diagnose(); break;
     case "monitor_health": result = await monitor(endpoint, args.samples); break;
     case "write_architecture_artifact": result = await writeArtifact(args); break;

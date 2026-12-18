@@ -36,9 +36,17 @@ test("stdio operator writes, inspects and samples a recovering service", async (
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [resolve("dist/cli.js")],
       env: {TOK_WORKSPACE_ROOT: root, TOK_HEALTH_URL: `http://127.0.0.1:${http.address().port}/health`} }));
-    assert.equal((await client.listTools()).tools.length,10);
+    assert.equal((await client.listTools()).tools.length,11);
     assert.equal((await run("evaluate_context_architectures",{targets,runs})).structuredContent.status,"compared");
+    await writeFile(join(root,"package.json"), JSON.stringify({dependencies: {next: "1", openai: "SECRET", "@anthropic-ai/sdk": "1", "@google/genai": "1"}}));
+    const report = (await run("analyze_project", {dau: 200})).structuredContent;
+    assert.equal(report.runtime, "server");
+    assert.equal(report.scenarios.length, 4);
+    assert.deepEqual(report.detected.ai, ["openai", "@anthropic-ai/sdk", "@google/genai"]);
+    assert.ok(!JSON.stringify(report).includes("SECRET"));
+    assert.equal((await run("analyze_project", {path: ".."})).isError, true);
     await writeFile(join(root,"package.json"),"{ invalid");
+    assert.equal((await run("analyze_project")).isError, true);
     await writeFile(join(root,".npmrc"),"//registry.example/:_authToken=TEST_VALUE_ONLY\nstrict-ssl=false");
     const diagnosis = (await run("diagnose_workspace")).structuredContent;
     assert.deepEqual(diagnosis.findings.map(x=>x.code),["invalid_manifest","tls_verification_disabled","literal_registry_credential"]);

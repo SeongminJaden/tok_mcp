@@ -25,3 +25,6 @@ coverage/
 
 # Vercel
 .vercel
+
+# Local commercial prototype, managed separately
+/private-agent/
