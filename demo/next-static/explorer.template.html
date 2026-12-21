@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>tok_mcp · Static deployment study</title>
+<title>Tok Agent · Next.js deployment costs</title>
+<meta name="description" content="Compare AWS Seoul estimates for a static Next.js site and a server with a database. Try Tok Agent locally for free.">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f6ef;color:#152e30;font-family:Inter,"Noto Sans KR",system-ui,sans-serif}
 main{max-width:1080px;margin:auto;padding:30px clamp(18px,5vw,60px)}
@@ -63,7 +64,7 @@ body{background:#f6f3ec;color:#211e36;font-family:"DM Sans",system-ui,sans-serif
   }
 }</code></pre><button type="button" data-source="mcpCode" id="mcpCopy"></button></div>
 <p role="status" id="copyStatus"></p></section>
-<nav class="downloads" aria-label="Project links"><a href="https://github.com/SeongminJaden/tok_mcp" target="_blank" rel="noopener">GitHub ↗</a><a href="https://www.npmjs.com/package/tok_mcp" target="_blank" rel="noopener">npm ↗</a></nav></main>
+<nav class="downloads" aria-label="Project links"><a id="agentLink" href="https://github.com/SeongminJaden/tok_mcp/releases/tag/v0.4.0" target="_blank" rel="noopener">Free Tok Agent CLI ↗</a><a href="https://github.com/SeongminJaden/tok_mcp" target="_blank" rel="noopener">GitHub ↗</a><a href="https://www.npmjs.com/package/tok_mcp" target="_blank" rel="noopener">npm ↗</a></nav></main>
 <script type="application/json" id="data"><!--TOK_DATA--></script>
 <script>
 const results=JSON.parse(document.querySelector("#data").textContent);
@@ -107,6 +108,7 @@ el("trace").onclick=()=>{
 };
 function render(){
  const t=copy[language], {plan,files}=results[selected]; document.documentElement.lang=language;
+ el("agentLink").textContent=language==="ko"?"무료 Tok Agent 다운로드 ↗":"Free Tok Agent CLI ↗";
  for(const id of ["installTitle","npmTitle","npmHint","npmCopy","mcpTitle","mcpHint","mcpCopy"]) el(id).textContent=installText[language][id];
  el("copyStatus").textContent="";
  el("title").textContent=t.title;el("lang").textContent=language==="en"?"한국어":"English";

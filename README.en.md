@@ -1,19 +1,28 @@
-# tok_mcp
+# Tok Agent · tok_mcp
 
 [한국어](https://github.com/SeongminJaden/tok_mcp/blob/main/README.md) · [English](https://github.com/SeongminJaden/tok_mcp/blob/main/README.en.md)
 
-tok_mcp drafts a cloud architecture from a workload type and an expected daily user count. It returns two files: `ARCHITECTURE.md` for design review and `.ai-context.yaml` for coding tools.
+**Will this pull request break a $50 monthly budget?**
 
-[**Try the deployment study in your browser →**](https://seongminjaden.github.io/tok_mcp/)
+Tok Agent is a free, open-source CLI that compares deployment estimates across local Git changes. In a sample Next.js project we removed static export and added the PostgreSQL driver.
 
-## Tok Agent · Free local cost monitoring
+| AWS Seoul · 500 daily users | Estimated monthly baseline | Budget check |
+|---|---:|---|
+| Before · 50 GB of static files | $1.25 | Within budget |
+| After · server and database stack | $72.65 | $22.65 over |
 
-[Download the standalone agent](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs) · [Checksum](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs.sha256)
+That’s **+$71.40/month** in the example. Config and dependencies suggest a possible architecture. Your actual deployment may differ. The server estimate assumes 730 hours and excludes transfer, requests and taxes.
+
+[Compare both architectures in your browser](https://seongminjaden.github.io/tok_mcp/) · [Download the standalone CLI](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs) · [Checksum](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs.sha256)
+
+## Check your own project
+
+The first command compares your working tree with the last commit. Omit `--base HEAD` outside Git.
 
 Run with Node.js 18 or newer from a Node project. The downloaded file includes the analyzer. No account, payment, API key or server is required.
 
 ```sh
-node /path/to/tok-agent.mjs --budget 50 --dau 500
+node /path/to/tok-agent.mjs --base HEAD --platform aws --budget 50 --dau 500
 node /path/to/tok-agent.mjs --base main --head HEAD --platform aws --budget 50
 node /path/to/tok-agent.mjs --budget 50 --html > tok-cost.html
 node /path/to/tok-agent.mjs --revenue 200 --ai-cost 30 --json

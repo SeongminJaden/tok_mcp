@@ -1,19 +1,28 @@
-# tok_mcp
+# Tok Agent · tok_mcp
 
 [한국어](https://github.com/SeongminJaden/tok_mcp/blob/main/README.md) · [English](https://github.com/SeongminJaden/tok_mcp/blob/main/README.en.md)
 
-tok_mcp는 서비스 종류와 예상 사용자 수를 받아 클라우드 설계 초안을 만듭니다. 결과는 팀에서 검토할 `ARCHITECTURE.md`와 코딩 도구에 전달할 `.ai-context.yaml`입니다.
+**이 PR을 병합하면 월 50달러 예산을 넘을까?**
 
-[**설치 없이 배포 설계 비교하기 →**](https://seongminjaden.github.io/tok_mcp/explorer.html#ko)
+Tok Agent는 로컬 Git 변경 전후의 배포 비용을 비교하는 무료 오픈소스 CLI입니다. Next.js 예제에서 정적 내보내기 설정을 빼고 PostgreSQL 드라이버를 추가해 봤습니다.
 
-## Tok Agent · 무료 로컬 비용 감시
+| AWS 서울 · 일 사용자 500명 | 월 예상 기본료 | 예산 판정 |
+|---|---:|---|
+| 변경 전 · 정적 파일 50GB | $1.25 | 이내 |
+| 변경 후 · 서버와 DB를 포함한 구성 | $72.65 | $22.65 초과 |
 
-[단일 파일 다운로드](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs) · [체크섬](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs.sha256)
+월 기본료 차이는 **+$71.40**입니다. 설정과 의존성으로 추정한 후보이며 실제 배포 구성에 따라 달라집니다. 서버는 월 730시간 기준이며 전송·요청·세금 등은 제외했습니다.
+
+[브라우저에서 두 구성 비교](https://seongminjaden.github.io/tok_mcp/explorer.html#ko) · [단일 파일 다운로드](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs) · [체크섬](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs.sha256)
+
+## 내 프로젝트에서 확인하기
+
+첫 명령은 현재 작업 폴더와 마지막 커밋을 비교합니다. Git을 쓰지 않으면 `--base HEAD`를 빼세요.
 
 Node.js 18 이상에서 실행합니다. 다운로드한 파일을 원하는 위치에 두고 분석할 Node 프로젝트에서 실행하세요. 가입, 결제, API 키, 별도 서버가 필요 없습니다.
 
 ```sh
-node /path/to/tok-agent.mjs --budget 50 --dau 500
+node /path/to/tok-agent.mjs --base HEAD --platform aws --budget 50 --dau 500
 node /path/to/tok-agent.mjs --base main --head HEAD --platform aws --budget 50
 node /path/to/tok-agent.mjs --budget 50 --html > tok-cost.html
 node /path/to/tok-agent.mjs --revenue 200 --ai-cost 30 --json
