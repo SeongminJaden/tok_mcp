@@ -1,3 +1,4 @@
+import { analyzeAgent, properties } from "../agent/analyze.js";
 import { readSmallFile } from "./read-small.js";
 import { analyzeProject } from "./analyze-project.js";
 import { constants } from "node:fs";
@@ -12,6 +13,9 @@ import { designArchitecture, generateArchitectureDocs, type DesignInput } from "
 // The stdio process enters its operator-selected directory before registering these tools.
 // All filesystem calls use fixed, single-component relative names.
 export const workspaceTools: Tool[] = [
+  { name: "tok_agent", description: "Offline cost review of the selected Node workspace, budget alerts, 2x/5x/10x traffic and optional monthly AI economics in USD. No writes or model API calls.",
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    inputSchema: { type: "object", additionalProperties: false, properties } },
   { name: "write_architecture_artifact", description: "Create one architecture document in the configured workspace. Existing files are preserved.",
     inputSchema: { type: "object", required: ["requirements", "file"], properties: {
       requirements: { type: "object", description: "Same input as design_architecture." },
@@ -112,6 +116,7 @@ async function monitor(endpoint: string | undefined, samples: unknown = 1) {
 export async function handleWorkspace(name: string, args: Record<string, unknown>, endpoint?: string) {
   let result;
   switch (name) {
+    case "tok_agent": result = await analyzeAgent(args); break;
     case "analyze_project": result = await analyzeProject(args); break;
     case "diagnose_workspace": result = await diagnose(); break;
     case "monitor_health": result = await monitor(endpoint, args.samples); break;

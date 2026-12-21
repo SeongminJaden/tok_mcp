@@ -8,7 +8,10 @@ if (root) {
   if (!isAbsolute(root)) throw new Error("TOK_WORKSPACE_ROOT must be an absolute directory.");
   process.chdir(root);
 }
-if (process.argv[2] === "analyze") {
+if (process.argv[2] === "agent") {
+  process.argv.splice(2, 1);
+  await import("./agent-cli.js");
+} else if (process.argv[2] === "analyze") {
   try {
     const { analyzeProject } = await import("./tools/analyze-project.js");
     const args = process.argv.slice(3);

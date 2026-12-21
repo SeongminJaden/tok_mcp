@@ -3,6 +3,7 @@ node_modules/
 
 # Build output
 dist/
+/release/
 
 # IDE
 .vscode/
@@ -18,7 +19,8 @@ npm-debug.log*
 
 # Environment
 .env
-.env.local
+.env.*
+!.env.example
 
 # Test
 coverage/
@@ -26,5 +28,5 @@ coverage/
 # Vercel
 .vercel
 
-# Local commercial prototype, managed separately
+# Separate private workspace
 /private-agent/

@@ -6,6 +6,30 @@ tok_mcp drafts a cloud architecture from a workload type and an expected daily u
 
 [**Try the deployment study in your browser →**](https://seongminjaden.github.io/tok_mcp/)
 
+## Tok Agent · Free local cost monitoring
+
+[Download the standalone agent](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs) · [Checksum](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs.sha256)
+
+Run with Node.js 18 or newer from a Node project. The downloaded file includes the analyzer. No account, payment, API key or server is required.
+
+```sh
+node /path/to/tok-agent.mjs --budget 50 --dau 500
+node /path/to/tok-agent.mjs --base main --head HEAD --platform aws --budget 50
+node /path/to/tok-agent.mjs --budget 50 --html > tok-cost.html
+node /path/to/tok-agent.mjs --revenue 200 --ai-cost 30 --json
+node /path/to/tok-agent.mjs --budget 50 --watch 60
+node /path/to/tok-agent.mjs weekly
+```
+
+- Git comparisons use local revisions only. Omit --head to compare against the working tree. No fetch or PR comments. Use a fixed --platform aws or gcp for like-for-like comparisons.
+- Auto mode picks the cheapest priced Seoul scenario for the same database requirement. Override detection with --database required or none. Traffic scenarios use 2×, 5× and 10× DAU. Estimates exclude metered traffic, tax and external services.
+- --budget is monthly infrastructure USD. Add --fail-on-budget for exit 2 on overrun or 3 on an unknown estimate. Contribution subtracts monthly AI and estimated infrastructure spend from revenue.
+- Only --record and --watch save observations. Each workspace path gets a hashed filename under ~/.tok-agent, limited to 10,000 change samples. Use one writer per workspace. Run history or weekly for summaries. Weeks start Monday KST. Watch runs until Ctrl+C and emits staleness and repeated failure warnings to stderr. No observations are collected while stopped.
+- Open the --html snapshot directly in a browser. Keep cost reports out of public commits.
+- Set TOK_WORKSPACE_ROOT in a local stdio MCP client to enable tok_agent. Example input is `{"dau":500,"budget":50,"aiCost":30,"revenue":200}`. Cloud clients may forward tool results to their model provider. Use the standalone CLI for offline work.
+
+Build from source with `npm ci && npm run build:agent`, then run `node release/tok-agent.mjs --help`. Package installs expose both `tok-agent` and `tok_mcp agent`.
+
 ## Does a static Next.js site need a server?
 
 For this export, the plan contains **S3 storage, zero always-on servers and zero databases**. At 50 GB in Seoul the storage baseline is **$1.25/month**. Requests, transfer, CDN and tax are extra.
@@ -95,7 +119,7 @@ Call `evaluate_context_architectures` with `targets` (minGroundedRate, maxP95Ms,
 
 For local operations, set an absolute TOK_WORKSPACE_ROOT in the stdio server environment. Optionally set TOK_HEALTH_URL to an existing HTTP loopback health endpoint. The configured server adds write_architecture_artifact (create one requested architecture file), diagnose_workspace (inspect Node manifest, npm settings and local environment-file permissions), and monitor_health (one to six HTTP samples). Identical writes are idempotent; conflicts preserve the existing document. HTTP deployments expose only the design and evaluation tools. [Codex operations skill](skills/tok-architecture-ops/SKILL.md)
 
-## Analyze an existing project (unreleased)
+## Analyze an existing project
 
 After `npm ci`, run `TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --dau 500 --json`. Omit the environment variable to inspect the working directory. For local stdio, run the built cli.js with an absolute TOK_WORKSPACE_ROOT and call `analyze_project` with `{"dau":500}`. This tool is unavailable over HTTP and in npm 0.3.0.
 

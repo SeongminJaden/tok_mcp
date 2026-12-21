@@ -6,6 +6,30 @@ tok_mcp는 서비스 종류와 예상 사용자 수를 받아 클라우드 설�
 
 [**설치 없이 배포 설계 비교하기 →**](https://seongminjaden.github.io/tok_mcp/explorer.html#ko)
 
+## Tok Agent · 무료 로컬 비용 감시
+
+[단일 파일 다운로드](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs) · [체크섬](https://github.com/SeongminJaden/tok_mcp/releases/download/v0.4.0/tok-agent.mjs.sha256)
+
+Node.js 18 이상에서 실행합니다. 다운로드한 파일을 원하는 위치에 두고 분석할 Node 프로젝트에서 실행하세요. 가입, 결제, API 키, 별도 서버가 필요 없습니다.
+
+```sh
+node /path/to/tok-agent.mjs --budget 50 --dau 500
+node /path/to/tok-agent.mjs --base main --head HEAD --platform aws --budget 50
+node /path/to/tok-agent.mjs --budget 50 --html > tok-cost.html
+node /path/to/tok-agent.mjs --revenue 200 --ai-cost 30 --json
+node /path/to/tok-agent.mjs --budget 50 --watch 60
+node /path/to/tok-agent.mjs weekly
+```
+
+- 기본값은 현재 작업 폴더입니다. Git 비교에는 이미 내려받은 브랜치나 커밋을 사용합니다. --head 생략 시 작업 파일과 비교합니다. 원격 저장소를 가져오거나 PR에 댓글을 남기지 않습니다.
+- 월 비용은 서울 리전 기준 추정치입니다. --platform auto는 같은 DB 조건의 계산 가능한 AWS·GCP 후보 중 최저가를 선택합니다. --database auto는 감지된 DB 의존성을 반영합니다. 필요하면 required 또는 none을 지정하세요. 2·5·10배 DAU 시나리오는 부하 테스트가 아닙니다.
+- --budget은 월 인프라 예산(USD)입니다. --fail-on-budget과 함께 실행하면 초과 시 2, 산정 불가 시 3을 반환합니다. --revenue와 --ai-cost는 월 매출과 AI 비용입니다. 표시되는 기여액은 매출에서 AI와 예상 인프라 비용만 차감합니다.
+- --record 또는 --watch 초 단위 감시에서만 프로젝트 경로 해시별로 ~/.tok-agent에 최근 10,000개 변경 표본을 저장합니다. 같은 폴더에서는 한 프로세스로 기록하세요. history로 이력, weekly로 월요일 시작 한국 시간 주간 집계를 봅니다. 감시는 Ctrl+C로 종료합니다. 실행 중에만 관측하며 데이터 지연과 3회 이상 연속 실패는 표준 오류로 알립니다.
+- --html 결과는 브라우저로 직접 여는 오프라인 보고서입니다. 저장한 파일은 비용 정보가 있으므로 공개 저장소에 넣지 마세요.
+- 로컬 stdio MCP 설정에서 TOK_WORKSPACE_ROOT를 지정하면 tok_agent 도구를 사용할 수 있습니다. 입력 예시는 `{"dau":500,"budget":50,"aiCost":30,"revenue":200}`입니다. MCP 클라이언트가 외부 모델을 사용하면 도구 결과가 해당 공급자에 전달될 수 있습니다. 완전 오프라인 분석은 단일 파일 CLI로 실행하세요.
+
+소스에서 실행하려면 `npm ci && npm run build:agent` 후 `node release/tok-agent.mjs --help`로 확인합니다. 설치 패키지는 `tok-agent`와 `tok_mcp agent`를 제공합니다.
+
 ## 정적 Next.js 사이트에 서버가 필요할까?
 
 이 데모의 설계에는 **S3 저장소만 있고 상시 서버와 DB는 없습니다.** 서울 리전에 정적 파일 50GB를 저장할 때 월 기본료는 **$1.25**입니다. 요청·전송·CDN·세금은 별도입니다.
@@ -109,7 +133,7 @@ MCP 설정 파일에 아래 항목을 추가합니다. 연결 후 `design_archit
 
 HTTP 배포에서는 파일 작업 도구를 노출하지 않습니다. Codex용 [운영 스킬](skills/tok-architecture-ops/SKILL.md)은 패키지에 포함됩니다.
 
-## 기존 프로젝트 분석 (개발 버전)
+## 기존 프로젝트 분석
 
 저장소 루트에서 `npm ci` 후 아래 명령으로 데모를 분석합니다. 현재 배포된 0.3.0에는 포함되지 않습니다.
 
