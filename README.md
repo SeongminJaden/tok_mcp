@@ -17,7 +17,7 @@ Tok Agent는 로컬 Git 변경 전후의 배포 비용을 비교하는 무료 �
 
 ## 내 프로젝트에서 확인하기
 
-npm으로 바로 실행하려면 프로젝트에서 `npx -y tok_mcp@0.4.0 agent --platform aws --budget 50`을 실행하세요.
+npm으로 바로 실행하려면 프로젝트에서 `npx -y tok_mcp@0.5.0 agent --platform aws --budget 50`을 실행하세요.
 
 아래 첫 명령은 현재 작업 폴더와 마지막 커밋을 비교합니다. Git을 쓰지 않으면 `--base HEAD`를 빼세요.
 
@@ -81,7 +81,7 @@ console.log(files["ARCHITECTURE.md"]);
 
 ## 스타터에서 선택한 스택 전달하기
 
-이 API는 0.3.0부터 사용할 수 있습니다. 소비 프로젝트에서 `npm install tok_mcp@0.4.0`으로 설치하세요.
+이 API는 0.3.0부터 사용할 수 있습니다. 소비 프로젝트에서 `npm install tok_mcp@0.5.0`으로 설치하세요.
 
 ```js
 const design = designArchitecture({
@@ -109,7 +109,7 @@ MCP 설정 파일에 아래 항목을 추가합니다. 연결 후 `design_archit
 ```json
 {
   "mcpServers": {
-    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.4.0"] }
+    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.5.0"] }
   }
 }
 ```
@@ -144,13 +144,13 @@ MCP 설정 파일에 아래 항목을 추가합니다. 연결 후 `design_archit
 
 HTTP 배포에서는 파일 작업 도구를 노출하지 않습니다. Codex용 [운영 스킬](skills/tok-architecture-ops/SKILL.md)은 패키지에 포함됩니다.
 
-## 현재 설계에서 비용 줄이기 · 소스 빌드 전용
+## 현재 설계에서 비용 줄이기 · npm 0.5.0
 
-저장소에서 `npm ci && npm run build:agent`를 실행하세요. npm 0.4.0과 기존 단일 파일에는 아직 이 기능이 없습니다.
+아래 명령은 npm 0.5.0을 사용합니다. GitHub의 v0.4.0 단일 파일에는 최적화 기능이 없습니다.
 
 ```sh
-node release/tok-agent.mjs optimize design.json
-node release/tok-agent.mjs optimize design.json --json
+npx -y tok_mcp@0.5.0 agent optimize design.json
+npx -y tok_mcp@0.5.0 agent optimize design.json --json
 ```
 
 `design.json`에는 현재 구성을 반영한 `design_architecture`의 `design` 객체 또는 `{ "design": ... }`을 저장합니다. MCP에서는 같은 객체를 `estimate_cost`에 `{ design }`으로 전달하세요. 설계가 없으면 기존 분석 명령이나 `tok_agent`가 프로젝트에서 추정한 예시 구성으로 비교합니다.
@@ -162,9 +162,9 @@ node release/tok-agent.mjs optimize design.json --json
 ### 전환 비용과 예산 비교
 
 ```sh
-node release/tok-agent.mjs optimize design.json --budget 70 --migration-cost 50
-node release/tok-agent.mjs --platform aws --dau 500 --budget 70 --migration-cost 50 --json
-node release/tok-agent.mjs --platform aws --base main --head HEAD --max-increase 10 --budget 70 --fail-on-budget
+npx -y tok_mcp@0.5.0 agent optimize design.json --budget 70 --migration-cost 50
+npx -y tok_mcp@0.5.0 agent --platform aws --dau 500 --budget 70 --migration-cost 50 --json
+npx -y tok_mcp@0.5.0 agent --platform aws --base main --head HEAD --max-increase 10 --budget 70 --fail-on-budget
 ```
 
 - 위 예제에서 전환 비용이 $50이라면 월 $6.80 절감 시 8개월째에 회수하고 첫해에는 $31.60을 절약합니다. 변경 후 월 예산을 넘는 금액은 `remainingOverBudgetUsd`입니다. 전환 비용은 각 후보에 한 번씩 독립적으로 적용하며 월 예산에서는 제외합니다. 입력을 생략하면 회수 기간과 첫해 순절감액은 `null`입니다.
@@ -175,7 +175,7 @@ node release/tok-agent.mjs --platform aws --base main --head HEAD --max-increase
 
 ## 기존 프로젝트 분석
 
-저장소 루트에서 `npm ci` 후 아래 명령으로 데모를 분석합니다. npm 0.4.0부터는 분석할 프로젝트에서 `npx -y tok_mcp@0.4.0 analyze --json`도 사용할 수 있습니다.
+저장소 루트에서 `npm ci` 후 아래 명령으로 데모를 분석합니다. npm 0.4.0부터는 분석할 프로젝트에서 `npx -y tok_mcp@0.5.0 analyze --json`도 사용할 수 있습니다.
 
 ```sh
 TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --dau 500

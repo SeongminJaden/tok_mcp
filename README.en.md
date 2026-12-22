@@ -17,7 +17,7 @@ That’s **+$71.40/month** in the example. Config and dependencies suggest a pos
 
 ## Check your own project
 
-With npm, run `npx -y tok_mcp@0.4.0 agent --platform aws --budget 50` in your project.
+With npm, run `npx -y tok_mcp@0.5.0 agent --platform aws --budget 50` in your project.
 
 The first command below compares your working tree with the last commit. Omit `--base HEAD` outside Git.
 
@@ -81,7 +81,7 @@ Your application chooses where to save the files. You can edit the design object
 
 ## Pass the stack selected by a starter
 
-Install `tok_mcp@0.4.0` in your consumer project to use these fields.
+Install `tok_mcp@0.5.0` in your consumer project to use these fields.
 
 ```js
 const design = designArchitecture({
@@ -109,7 +109,7 @@ Add this entry to your MCP settings. Call `design_architecture` for an initial d
 ```json
 {
   "mcpServers": {
-    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.4.0"] }
+    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.5.0"] }
   }
 }
 ```
@@ -130,13 +130,13 @@ Call `evaluate_context_architectures` with `targets` (minGroundedRate, maxP95Ms,
 
 For local operations, set an absolute TOK_WORKSPACE_ROOT in the stdio server environment. Optionally set TOK_HEALTH_URL to an existing HTTP loopback health endpoint. The configured server adds write_architecture_artifact (create one requested architecture file), diagnose_workspace (inspect Node manifest, npm settings and local environment-file permissions), and monitor_health (one to six HTTP samples). Identical writes are idempotent; conflicts preserve the existing document. HTTP deployments expose only the design and evaluation tools. [Codex operations skill](skills/tok-architecture-ops/SKILL.md)
 
-## Find savings in an existing design · source build only
+## Find savings in an existing design · npm 0.5.0
 
-Run `npm ci && npm run build:agent` in this repository. The npm 0.4.0 release and its standalone download predate this feature.
+Use npm 0.5.0 for the commands below. The standalone v0.4.0 download predates optimization.
 
 ```sh
-node release/tok-agent.mjs optimize design.json
-node release/tok-agent.mjs optimize design.json --json
+npx -y tok_mcp@0.5.0 agent optimize design.json
+npx -y tok_mcp@0.5.0 agent optimize design.json --json
 ```
 
 Save the `design` object from `design_architecture` with your current settings, either directly or wrapped in `{ "design": ... }`. For MCP, pass `{ design }` to `estimate_cost`. Without a design, the normal project review and `tok_agent` use an inferred example configuration.
@@ -148,9 +148,9 @@ Each entry in `opportunities` compares one change with the original. Do not add 
 ### Check payback and budget limits
 
 ```sh
-node release/tok-agent.mjs optimize design.json --budget 70 --migration-cost 50
-node release/tok-agent.mjs --platform aws --dau 500 --budget 70 --migration-cost 50 --json
-node release/tok-agent.mjs --platform aws --base main --head HEAD --max-increase 10 --budget 70 --fail-on-budget
+npx -y tok_mcp@0.5.0 agent optimize design.json --budget 70 --migration-cost 50
+npx -y tok_mcp@0.5.0 agent --platform aws --dau 500 --budget 70 --migration-cost 50 --json
+npx -y tok_mcp@0.5.0 agent --platform aws --base main --head HEAD --max-increase 10 --budget 70 --fail-on-budget
 ```
 
 - With a $50 migration cost and $6.80 monthly savings, the example breaks even in month 8 and saves $31.60 in year one. Each alternative uses the same one-time cost independently. It is excluded from the monthly budget. Check `remainingOverBudgetUsd` for the gap after each change. Omit migration cost to leave payback and first-year net savings null.
@@ -161,6 +161,6 @@ node release/tok-agent.mjs --platform aws --base main --head HEAD --max-increase
 
 ## Analyze an existing project
 
-After `npm ci`, run `TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --dau 500 --json`. Omit the environment variable to inspect the working directory. For local stdio, run the built cli.js with an absolute TOK_WORKSPACE_ROOT and call `analyze_project` with `{"dau":500}`. The tool is local only. With npm 0.4.0 run `npx -y tok_mcp@0.4.0 analyze --json` in your project.
+After `npm ci`, run `TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --dau 500 --json`. Omit the environment variable to inspect the working directory. For local stdio, run the built cli.js with an absolute TOK_WORKSPACE_ROOT and call `analyze_project` with `{"dau":500}`. The tool is local only. With npm 0.5.0 run `npx -y tok_mcp@0.5.0 analyze --json` in your project.
 
 Only root package.json and Next.js config files (js, mjs, ts) are inspected. Dependencies including dev dependencies are hints. No scripts or builds run. Verify SSR, Server Actions and external services separately. Seoul baseline scenarios cover storage for static exports or web-api templates with and without a database for server deployments. Unknown deployments have no estimate.
