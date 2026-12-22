@@ -13,7 +13,7 @@ import { designArchitecture, generateArchitectureDocs, type DesignInput } from "
 // The stdio process enters its operator-selected directory before registering these tools.
 // All filesystem calls use fixed, single-component relative names.
 export const workspaceTools: Tool[] = [
-  { name: "tok_agent", description: "Offline cost review of the selected Node workspace, budget alerts, 2x/5x/10x traffic and optional monthly AI economics in USD. No writes or model API calls.",
+  { name: "tok_agent", description: "Offline cost review of the selected Node workspace, conditional savings, budget alerts, 2x/5x/10x traffic and optional monthly AI economics in USD. No writes or model API calls.",
     annotations: { readOnlyHint: true, openWorldHint: false },
     inputSchema: { type: "object", additionalProperties: false, properties } },
   { name: "write_architecture_artifact", description: "Create one architecture document in the configured workspace. Existing files are preserved.",

@@ -15,3 +15,5 @@ export function generateArchitectureDocs(design: ArchitecturePlan) {
 }
 
 export { evaluateContextArchitectures, type ContextEvaluationInput } from "./context-evaluation.js";
+
+export { optimizePlan } from "./agent/optimize.js";

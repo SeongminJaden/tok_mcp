@@ -17,7 +17,9 @@ That’s **+$71.40/month** in the example. Config and dependencies suggest a pos
 
 ## Check your own project
 
-The first command compares your working tree with the last commit. Omit `--base HEAD` outside Git.
+With npm, run `npx -y tok_mcp@0.4.0 agent --platform aws --budget 50` in your project.
+
+The first command below compares your working tree with the last commit. Omit `--base HEAD` outside Git.
 
 Run with Node.js 18 or newer from a Node project. The downloaded file includes the analyzer. No account, payment, API key or server is required.
 
@@ -79,7 +81,7 @@ Your application chooses where to save the files. You can edit the design object
 
 ## Pass the stack selected by a starter
 
-Install `tok_mcp@0.3.0` in your consumer project to use these fields.
+Install `tok_mcp@0.4.0` in your consumer project to use these fields.
 
 ```js
 const design = designArchitecture({
@@ -107,7 +109,7 @@ Add this entry to your MCP settings. Call `design_architecture` for an initial d
 ```json
 {
   "mcpServers": {
-    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.3.0"] }
+    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.4.0"] }
   }
 }
 ```
@@ -128,8 +130,23 @@ Call `evaluate_context_architectures` with `targets` (minGroundedRate, maxP95Ms,
 
 For local operations, set an absolute TOK_WORKSPACE_ROOT in the stdio server environment. Optionally set TOK_HEALTH_URL to an existing HTTP loopback health endpoint. The configured server adds write_architecture_artifact (create one requested architecture file), diagnose_workspace (inspect Node manifest, npm settings and local environment-file permissions), and monitor_health (one to six HTTP samples). Identical writes are idempotent; conflicts preserve the existing document. HTTP deployments expose only the design and evaluation tools. [Codex operations skill](skills/tok-architecture-ops/SKILL.md)
 
+## Find savings in an existing design · source build only
+
+Run `npm ci && npm run build:agent` in this repository. The npm 0.4.0 release and its standalone download predate this feature.
+
+```sh
+node release/tok-agent.mjs optimize design.json
+node release/tok-agent.mjs optimize design.json --json
+```
+
+Save the `design` object from `design_architecture` with your current settings, either directly or wrapped in `{ "design": ... }`. For MCP, pass `{ design }` to `estimate_cost`. Without a design, the normal project review and `tok_agent` use an inferred example configuration.
+
+For a Seoul AWS web API with 500 DAU, PostgreSQL and Redis, keeping one ARM Fargate task and 1 GB of memory while reducing CPU from 0.5 to 0.25 vCPU changes the estimate from $72.65 to $65.85. That saves $6.80 per month or $81.60 per year if capacity holds. Check [Linux task sizes](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-cpu-memory-error.html), peak CPU, p95 latency and autoscaling first.
+
+Each entry in `opportunities` compares one change with the original. Do not add savings together. No billing data or live metrics are fetched and no changes are applied. A null cost means pricing is unavailable. An empty list means no cheaper option was found in supported checks.
+
 ## Analyze an existing project
 
-After `npm ci`, run `TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --dau 500 --json`. Omit the environment variable to inspect the working directory. For local stdio, run the built cli.js with an absolute TOK_WORKSPACE_ROOT and call `analyze_project` with `{"dau":500}`. This tool is unavailable over HTTP and in npm 0.3.0.
+After `npm ci`, run `TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --dau 500 --json`. Omit the environment variable to inspect the working directory. For local stdio, run the built cli.js with an absolute TOK_WORKSPACE_ROOT and call `analyze_project` with `{"dau":500}`. The tool is local only. With npm 0.4.0 run `npx -y tok_mcp@0.4.0 analyze --json` in your project.
 
 Only root package.json and Next.js config files (js, mjs, ts) are inspected. Dependencies including dev dependencies are hints. No scripts or builds run. Verify SSR, Server Actions and external services separately. Seoul baseline scenarios cover storage for static exports or web-api templates with and without a database for server deployments. Unknown deployments have no estimate.

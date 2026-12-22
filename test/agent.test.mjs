@@ -84,3 +84,52 @@ test("HTML reports contain no executable script, network dependency or private p
   assert.match(page.stdout,/default-src 'none'/);
   assert.doesNotMatch(page.stdout,/<script|https?:|private/i);
 });
+
+test("design optimization reprices independent changes without exposing input or changing capacity silently",async t=>{
+  const {cwd,run} = await fixture(t);
+  const {designArchitecture,optimizePlan} = await import("../dist/index.js");
+  const design = designArchitecture({platform:"aws",description:"SECRET_FIXTURE",serviceType:"web-api",dau:500,monthlyBudget:50});
+  const original = structuredClone(design);
+  const {cost,opportunities} = optimizePlan(design);
+  assert.deepEqual(design,original);
+  assert.equal(cost.total,72.65);
+  assert.equal(opportunities.length,1);
+  const [cpu] = opportunities;
+  assert.equal(cpu.afterUsd,65.85);
+  assert.equal(cpu.monthlySavingsUsd,6.8);
+  assert.equal(cpu.annualSavingsUsd,81.6);
+  assert.match(cpu.check,/throttling/);
+  design.compute.cpuArch = "x86_64";
+  design.database.primary.instance = "db.t3.micro";
+  design.database.cache.instance = "cache.t4g.small";
+  await writeFile(join(cwd,"plan.json"),JSON.stringify({design}));
+  const json = run("optimize","plan.json","--json");
+  assert.equal(json.status,0,json.stderr);
+  assert.doesNotMatch(json.stdout,/SECRET_FIXTURE/);
+  const result = JSON.parse(json.stdout);
+  assert.equal(result.opportunities.length,4);
+  assert.deepEqual(result.opportunities.map(o=>o.change.split(" ")[0]),["Redis","Fargate","Fargate","RDS"]);
+  for(const row of result.opportunities) {
+    assert.equal(row.beforeUsd,result.cost.total);
+    assert.ok(row.monthlySavingsUsd > 0 && row.check);
+  }
+  assert.match(run("optimize","plan.json").stdout,/arm64/);
+  design.compute.memory = "4GB";
+  assert.ok(!optimizePlan(design).opportunities.some(o=>o.change.includes("0.25vCPU")));
+  design.database.primary.multiAz = true;
+  assert.deepEqual(optimizePlan(design),{cost:null,opportunities:[]});
+  await writeFile(join(cwd,"invalid.json"),"SECRET_FIXTURE");
+  assert.doesNotMatch(run("optimize","invalid.json").stderr,/SECRET_FIXTURE/);
+});
+
+test("project recommendations preserve budget and gate static export on server dependencies", async()=>{
+  const analyze = deps => analyzeAgent({platform:"aws",budget:5},async name=>name==="package.json" ?
+    JSON.stringify({dependencies:{next:"1",...deps}}):null);
+  const result = await analyze({});
+  assert.equal(result.status,"over");
+  assert.equal(result.opportunities[0].monthlySavingsUsd,33.01);
+  for (const dep of ["pg","express","redis","next-auth","openai"]) {
+    const report = await analyze({[dep]:"1"});
+    assert.ok(!report.opportunities.some(o=>o.change.includes("static export")));
+  }
+});

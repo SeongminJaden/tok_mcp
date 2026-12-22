@@ -1,4 +1,6 @@
-import { analyzeFiles } from "../tools/analyze-project.js";
+import { optimizePlan, savings } from "./optimize.js";
+import { estimatePlanCost } from "../data/pricing.js";
+import { analyzeFiles, previewPlan } from "../tools/analyze-project.js";
 import { readSmallFile } from "../tools/read-small.js";
 
 export const properties = {
@@ -49,6 +51,26 @@ export async function analyzeAgent(args: Record<string, unknown>, read: Reader =
     return { dau: input.dau, selected, cheapest: candidates[0] ?? null, monthlyUsd, status };
   }
   const current = scenario(project);
+  const opportunities: ReturnType<typeof savings>[] = [];
+  const { selected, monthlyUsd, cheapest } = current;
+  if (selected && monthlyUsd !== null && project.runtime !== "undecided") {
+    const plan = previewPlan(selected.platform, project.runtime, selected.database, dau);
+    opportunities.push(...optimizePlan(plan).opportunities);
+    const signals = project.detected;
+    if (project.runtime === "server" && database === "none" && signals.frameworks.includes("next") &&
+        signals.frameworks.every(f => ["next", "react"].includes(f)) &&
+        ![signals.database, signals.cache, signals.auth, signals.storage, signals.ai].some(s => s.length)) {
+      const target = estimatePlanCost(previewPlan(selected.platform, "static", "none", dau));
+      if (target && target.total < monthlyUsd)
+        opportunities.push(savings("Next.js server → static export (" + selected.platform + ")", monthlyUsd, target.total,
+          "Only if no SSR, server actions or API routes are needed. Build with output: 'export' and verify all routes, images and hosting costs."));
+    }
+    if (cheapest && cheapest.monthlyUsd !== null && cheapest.monthlyUsd < monthlyUsd &&
+        cheapest.cache === selected.cache && project.runtime === "static")
+      opportunities.push(savings("Static storage " + selected.platform + " → " + cheapest.platform, monthlyUsd, cheapest.monthlyUsd,
+        "Compare request, egress, CDN and migration costs before switching providers. Storage only."));
+    opportunities.sort((a,b) => b.monthlySavingsUsd - a.monthlySavingsUsd);
+  }
   const traffic = [];
   for (const factor of [2, 5, 10]) {
     traffic.push({ factor, ...scenario(await analyzeFiles(cached, { dau: dau * factor })) });
@@ -60,7 +82,7 @@ export async function analyzeAgent(args: Record<string, unknown>, read: Reader =
   if (current.status === "unknown") alerts.push("estimate_unavailable");
   if (profit !== null && profit < 0) alerts.push("negative_margin");
   return {
-    ...current, database, budget, alerts, traffic,
+    ...current, database, budget, alerts, traffic, opportunities,
     economics: { revenue, aiCost, totalUsd: total, profitUsd: profit,
       marginPercent: profit === null || !revenue ? null : round(profit / revenue * 100) },
     runtime: project.runtime, reason: project.reason, detected: project.detected,

@@ -53,6 +53,10 @@ export async function analyzeProject(args: Record<string, unknown> = {}) {
   return analyzeFiles(readSmallFile, args);
 }
 
+export function previewPlan(platform: "aws" | "gcp", runtime: "static" | "server", database: "none" | "required", dau: number) {
+  return designArchitecture({ platform, runtime, database, description: "preview", serviceType: "web-api", dau, monthlyBudget: Number.MAX_SAFE_INTEGER });
+}
+
 export async function analyzeFiles(read: (name: string) => Promise<string | null>, args: Record<string, unknown> = {}) {
   const dau = args.dau === undefined ? 500 : args.dau;
   if (Object.keys(args).some(key => key !== "dau") || typeof dau !== "number" || !Number.isSafeInteger(dau) || dau < 0)
@@ -100,7 +104,7 @@ export async function analyzeFiles(read: (name: string) => Promise<string | null
   if (runtime !== "undecided") {
     for (const platform of ["aws", "gcp"] as const) {
       for (const database of (runtime === "static" ? ["none"] as const : ["none", "required"] as const)) {
-        const plan = designArchitecture({ platform, runtime, database, description: "preview", serviceType: "web-api", dau, monthlyBudget: Number.MAX_SAFE_INTEGER });
+        const plan = previewPlan(platform, runtime, database, dau);
         scenarios.push({ platform, database, compute: plan.compute?.service ?? null, cache: plan.database?.cache?.service ?? null, monthlyUsd: estimatePlanCost(plan)?.total ?? null });
       }
     }

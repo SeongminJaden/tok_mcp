@@ -156,7 +156,7 @@ export const tools: Tool[] = [
   {
     name: "estimate_cost",
     description:
-      "서울 공개 단가로 월 기본 비용을 계산합니다. Estimate monthly baseline costs using Seoul list prices.",
+      "서울 공개 단가로 월 기본 비용을 계산합니다. Pass design to compare individual cost-saving options and prerequisites at Seoul list prices.",
     inputSchema: {
       type: "object" as const,
       properties: {

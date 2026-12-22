@@ -126,6 +126,10 @@ test("MCP tools accept and price the same static design", async () => {
     const price = await client.callTool({name: "estimate_cost", arguments: { design }});
     assert.equal(price.structuredContent.cost.total, 1.25);
     assert.equal(price.structuredContent.cost.database, 0);
+    assert.deepEqual(price.structuredContent.opportunities, []);
+    const server = designArchitecture({...input,serviceType:"web-api"});
+    const review = await client.callTool({name:"estimate_cost", arguments:{design:server}});
+    assert.equal(review.structuredContent.opportunities[0].monthlySavingsUsd,6.8);
     const regenerated = await client.callTool({ name: "generate_docs", arguments: { design } });
     assert.deepEqual(regenerated.structuredContent.files, files);
   } finally { await client.close(); }

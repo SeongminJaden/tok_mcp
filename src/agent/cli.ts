@@ -1,3 +1,6 @@
+import { optimizePlan } from "./optimize.js";
+import { readSmallFile } from "../tools/read-small.js";
+import { costAssumptions } from "../data/pricing.js";
 import { dashboard } from "./dashboard.js";
 import { setTimeout as wait } from "node:timers/promises";
 import { analyzeAgent, options, round } from "./analyze.js";
@@ -8,6 +11,7 @@ const usage = `Tok Agent · local deployment cost review
   tok-agent [--dau 500] [--platform auto|aws|gcp] [--database auto|none|required]
             [--budget USD] [--revenue USD --ai-cost USD] [--base REF] [--head REF]
             [--record] [--watch SECONDS] [--json | --html] [--fail-on-budget]
+  tok-agent optimize DESIGN.json [--json]
   tok-agent history|weekly [--json]
 
 Read the current Node project or a local Git commit. No requests to Tok or AI providers.
@@ -50,6 +54,16 @@ async function review({args,base,head}: ReturnType<typeof parse>) {
     previousDatabase: prior.database, deltaUsd: delta } };
 }
 
+function showSavings(rows: ReturnType<typeof optimizePlan>["opportunities"]) {
+  if (!rows.length) return;
+  console.log("Conditional estimates · compare each change separately · USD");
+  for (const row of rows) {
+    console.log(row.change, "$" + row.beforeUsd.toFixed(2), "→ $" + row.afterUsd.toFixed(2),
+      "· save $" + row.monthlySavingsUsd.toFixed(2) + "/mo · $" + row.annualSavingsUsd.toFixed(2) + "/yr · " + row.savingsPercent + "%");
+    console.log("  Check:", row.check);
+  }
+}
+
 function display(result: Awaited<ReturnType<typeof review>>, json: boolean) {
   if (json) return console.log(JSON.stringify(result));
   const usd = (n: number | null) => n === null ? "—" : "$" + n.toFixed(2);
@@ -58,6 +72,7 @@ function display(result: Awaited<ReturnType<typeof review>>, json: boolean) {
   console.log("Monthly estimate", usd(result.monthlyUsd), selected?.platform ?? "unpriced", "· DB", result.database,
     "· Budget", usd(result.budget), result.status);
   if (cheapest) console.log("Lowest priced candidate", cheapest.platform, usd(cheapest.monthlyUsd));
+  showSavings(result.opportunities);
   if (comparison) console.log("Base", comparison.base.slice(0,10), comparison.before?.platform ?? "—",
     usd(comparison.before?.monthlyUsd ?? null), "→", usd(result.monthlyUsd), "· Δ", usd(comparison.deltaUsd));
   if (alerts.length) console.log("⚠", alerts.join(", "));
@@ -70,6 +85,27 @@ function display(result: Awaited<ReturnType<typeof review>>, json: boolean) {
 
 export async function runAgent(argv: string[]) {
   if (argv[0] === "--help" || argv[0] === "-h") return console.log(usage);
+  if (argv[0] === "optimize") {
+    if (!argv[1] || argv[1].startsWith("-") || argv.length > 3 || (argv.length === 3 && argv[2] !== "--json"))
+      throw Error(usage);
+    let report;
+    try {
+      const raw = await readSmallFile(argv[1]);
+      const data = JSON.parse(raw ?? "null");
+      const plan = data.design ?? data;
+      if (!plan.meta?.platform || !plan.meta.region || !plan.storage) throw Error();
+      report = optimizePlan(plan);
+    } catch {
+      throw Error("Expected a readable Tok architecture design JSON file (max 512 KiB).");
+    }
+    if (argv[2]) return console.log(JSON.stringify(report));
+    if (!report.cost) return console.log("Estimate unavailable for this design.");
+    console.log("Current design · $" + report.cost.total.toFixed(2) + "/mo");
+    if (!report.opportunities.length) console.log("No lower-cost option found in the supported checks.");
+    showSavings(report.opportunities);
+    console.log(costAssumptions);
+    return;
+  }
   if (argv[0] === "weekly" || argv[0] === "history") {
     if (argv.length > 2 || (argv.length === 2 && argv[1] !== "--json")) throw Error(usage);
     const data = await history();

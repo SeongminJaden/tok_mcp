@@ -4,7 +4,8 @@
  */
 
 import type { Platform, ArchitecturePlan } from "../types/index.js";
-import { calculateCost, costAssumptions, estimatePlanCost } from "../data/pricing.js";
+import { optimizePlan } from "../agent/optimize.js";
+import { calculateCost, costAssumptions } from "../data/pricing.js";
 
 interface CostInput {
   platform: Platform;
@@ -28,8 +29,8 @@ interface CostInput {
 
 export async function handleEstimateCost(args: unknown) {
   if (args && typeof args === "object" && "design" in args) {
-    const cost = estimatePlanCost(args.design as ArchitecturePlan);
-    return { structuredContent: { cost }, content: [{ type: "text", text: JSON.stringify({ cost }) }] };
+    const report = optimizePlan(args.design as ArchitecturePlan);
+    return { structuredContent: report, content: [{ type: "text", text: JSON.stringify(report) }] };
   }
   const input = args as CostInput;
 

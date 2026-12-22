@@ -17,7 +17,9 @@ Tok Agent는 로컬 Git 변경 전후의 배포 비용을 비교하는 무료 �
 
 ## 내 프로젝트에서 확인하기
 
-첫 명령은 현재 작업 폴더와 마지막 커밋을 비교합니다. Git을 쓰지 않으면 `--base HEAD`를 빼세요.
+npm으로 바로 실행하려면 프로젝트에서 `npx -y tok_mcp@0.4.0 agent --platform aws --budget 50`을 실행하세요.
+
+아래 첫 명령은 현재 작업 폴더와 마지막 커밋을 비교합니다. Git을 쓰지 않으면 `--base HEAD`를 빼세요.
 
 Node.js 18 이상에서 실행합니다. 다운로드한 파일을 원하는 위치에 두고 분석할 Node 프로젝트에서 실행하세요. 가입, 결제, API 키, 별도 서버가 필요 없습니다.
 
@@ -79,7 +81,7 @@ console.log(files["ARCHITECTURE.md"]);
 
 ## 스타터에서 선택한 스택 전달하기
 
-이 API는 0.3.0부터 사용할 수 있습니다. 소비 프로젝트에서 `npm install tok_mcp@0.3.0`으로 설치하세요.
+이 API는 0.3.0부터 사용할 수 있습니다. 소비 프로젝트에서 `npm install tok_mcp@0.4.0`으로 설치하세요.
 
 ```js
 const design = designArchitecture({
@@ -107,7 +109,7 @@ MCP 설정 파일에 아래 항목을 추가합니다. 연결 후 `design_archit
 ```json
 {
   "mcpServers": {
-    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.3.0"] }
+    "tok_mcp": { "command": "npx", "args": ["-y", "tok_mcp@0.4.0"] }
   }
 }
 ```
@@ -142,9 +144,24 @@ MCP 설정 파일에 아래 항목을 추가합니다. 연결 후 `design_archit
 
 HTTP 배포에서는 파일 작업 도구를 노출하지 않습니다. Codex용 [운영 스킬](skills/tok-architecture-ops/SKILL.md)은 패키지에 포함됩니다.
 
+## 현재 설계에서 비용 줄이기 · 소스 빌드 전용
+
+저장소에서 `npm ci && npm run build:agent`를 실행하세요. npm 0.4.0과 기존 단일 파일에는 아직 이 기능이 없습니다.
+
+```sh
+node release/tok-agent.mjs optimize design.json
+node release/tok-agent.mjs optimize design.json --json
+```
+
+`design.json`에는 현재 구성을 반영한 `design_architecture`의 `design` 객체 또는 `{ "design": ... }`을 저장합니다. MCP에서는 같은 객체를 `estimate_cost`에 `{ design }`으로 전달하세요. 설계가 없으면 기존 분석 명령이나 `tok_agent`가 프로젝트에서 추정한 예시 구성으로 비교합니다.
+
+예를 들어 서울 AWS 웹 API(DAU 500, PostgreSQL과 Redis 포함)에서 ARM Fargate 태스크 1개와 메모리 1GB를 유지하고 0.5에서 0.25 vCPU로 낮추면 월 $72.65 → $65.85입니다. 같은 부하를 처리할 때 월 $6.80, 연 $81.60 차이입니다. [Linux 태스크 규격](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-cpu-memory-error.html), 피크 CPU와 p95 지연, 추가 증설 여부를 먼저 확인하세요.
+
+`opportunities`는 각각 원본과 비교한 후보입니다. 절감액은 합산하지 마세요. 실제 사용량과 청구서를 조회하거나 인프라를 변경하지 않습니다. `cost: null`은 산정 불가이며 빈 목록은 지원 범위에서 후보를 찾지 못했다는 뜻입니다.
+
 ## 기존 프로젝트 분석
 
-저장소 루트에서 `npm ci` 후 아래 명령으로 데모를 분석합니다. 현재 배포된 0.3.0에는 포함되지 않습니다.
+저장소 루트에서 `npm ci` 후 아래 명령으로 데모를 분석합니다. npm 0.4.0부터는 분석할 프로젝트에서 `npx -y tok_mcp@0.4.0 analyze --json`도 사용할 수 있습니다.
 
 ```sh
 TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --dau 500
