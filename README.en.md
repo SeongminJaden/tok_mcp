@@ -145,6 +145,20 @@ For a Seoul AWS web API with 500 DAU, PostgreSQL and Redis, keeping one ARM Farg
 
 Each entry in `opportunities` compares one change with the original. Do not add savings together. No billing data or live metrics are fetched and no changes are applied. A null cost means pricing is unavailable. An empty list means no cheaper option was found in supported checks.
 
+### Check payback and budget limits
+
+```sh
+node release/tok-agent.mjs optimize design.json --budget 70 --migration-cost 50
+node release/tok-agent.mjs --platform aws --dau 500 --budget 70 --migration-cost 50 --json
+node release/tok-agent.mjs --platform aws --base main --head HEAD --max-increase 10 --budget 70 --fail-on-budget
+```
+
+- With a $50 migration cost and $6.80 monthly savings, the example breaks even in month 8 and saves $31.60 in year one. Each alternative uses the same one-time cost independently. It is excluded from the monthly budget. Check `remainingOverBudgetUsd` for the gap after each change. Omit migration cost to leave payback and first-year net savings null.
+- When the configured maximum allows it, Fargate CPU changes include a scenario with one extra task for 730 hours. Here the monthly cost rises to $75.64, or $2.99 above the original. Negative `extraTask.monthlySavingsUsd` indicates higher cost.
+- Project reviews reprice the design at 2×, 5× and 10× DAU. Check `traffic[].opportunities` for each scenario. Candidates can change with scale. These estimates do not measure actual load.
+- Pass `budget` and `migrationCost` to MCP `tok_agent` or to `estimate_cost` with a design. In JS use `optimizePlan(design, { budget: 70, migrationCost: 50 })`.
+- Git comparisons with `--max-increase 10` fail when the monthly increase exceeds $10. Requires `--base` and excludes `--watch`. The independent `--fail-on-budget` check uses the cost before any suggested savings. Exit codes are 0 for pass, 2 for exceeding a limit and 3 for unavailable estimates. Unknown takes priority when both checks run.
+
 ## Analyze an existing project
 
 After `npm ci`, run `TOK_WORKSPACE_ROOT="$PWD/demo/next-static" node dist/cli.js analyze --dau 500 --json`. Omit the environment variable to inspect the working directory. For local stdio, run the built cli.js with an absolute TOK_WORKSPACE_ROOT and call `analyze_project` with `{"dau":500}`. The tool is local only. With npm 0.4.0 run `npx -y tok_mcp@0.4.0 analyze --json` in your project.

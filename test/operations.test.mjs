@@ -41,8 +41,15 @@ test("stdio operator writes, inspects and samples a recovering service", async (
     await writeFile(join(root,"package.json"), JSON.stringify({dependencies: {next: "1", openai: "SECRET", "@anthropic-ai/sdk": "1", "@google/genai": "1"}}));
     const report = (await run("analyze_project", {dau: 200})).structuredContent;
     assert.equal(report.runtime, "server");
-    const agent = (await run("tok_agent", {budget: 0})).structuredContent;
+    const agent = (await run("tok_agent", {budget: 0,platform:"aws",migrationCost:50})).structuredContent;
     assert.equal(agent.traffic.length, 3);
+    for (const scenario of [agent,...agent.traffic]) {
+      assert.equal(scenario.overBudgetUsd,scenario.monthlyUsd);
+      assert.equal(scenario.opportunities[0].beforeUsd,scenario.monthlyUsd);
+      assert.equal(scenario.opportunities[0].migrationCostUsd,50);
+    }
+    assert.notEqual(agent.traffic[2].opportunities[0].beforeUsd,agent.monthlyUsd);
+    assert.equal((await run("tok_agent",{migrationCost:-1})).isError,true);
     assert.ok(!JSON.stringify(agent).includes("SECRET"));
     assert.equal((await run("tok_agent", {path:".."})).isError, true);
     assert.equal(report.scenarios.length, 4);

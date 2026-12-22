@@ -1,3 +1,4 @@
+import { decisionProperties, overage, usdAmount } from "./decision.js";
 import { optimizePlan, savings } from "./optimize.js";
 import { estimatePlanCost } from "../data/pricing.js";
 import { analyzeFiles, previewPlan } from "../tools/analyze-project.js";
@@ -5,7 +6,7 @@ import { readSmallFile } from "../tools/read-small.js";
 
 export const properties = {
   dau: { type: "integer", minimum: 0, maximum: 1000000000, default: 500 },
-  budget: { type: "number", minimum: 0, description: "Monthly infrastructure budget in USD" },
+  ...decisionProperties,
   revenue: { type: "number", minimum: 0, description: "Monthly revenue in USD" },
   aiCost: { type: "number", minimum: 0, description: "Monthly AI spend in USD" },
   platform: { type: "string", enum: ["aws", "gcp", "auto"], default: "auto" },
@@ -18,14 +19,8 @@ export function options(args: Record<string, unknown>) {
     throw Error("DAU must be an integer from 0 to 1000000000.");
   if (platform !== "aws" && platform !== "gcp" && platform !== "auto") throw Error("Expected aws, gcp or auto.");
   if (database !== "none" && database !== "required" && database !== "auto") throw Error("Expected required, none or auto.");
-  function usd(key: string) {
-    const value = args[key];
-    if (value === undefined) return null;
-    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1e12)
-      throw Error("Amounts must be non-negative USD values up to 1 trillion.");
-    return Math.round(value * 100) / 100;
-  }
-  return { dau, platform, database, budget: usd("budget"), revenue: usd("revenue"), aiCost: usd("aiCost") };
+  return { dau, platform, database, budget: usdAmount(args.budget), migrationCost: usdAmount(args.migrationCost),
+    revenue: usdAmount(args.revenue), aiCost: usdAmount(args.aiCost) };
 }
 
 export type Reader = (file: string) => Promise<string | null>;
@@ -42,35 +37,36 @@ export async function analyzeAgent(args: Record<string, unknown>, read: Reader =
   const project = await analyzeFiles(cached, { dau });
   // Do not remove a detected database merely to get a cheaper estimate.
   const database = config.database === "auto" ? project.detected.database.length ? "required" : "none" : config.database;
+  const decision = { budget: budget ?? undefined, migrationCost: config.migrationCost ?? undefined };
   function scenario(input: typeof project) {
     const candidates = input.scenarios.filter(s => s.database === database && s.monthlyUsd !== null)
       .sort((a,b) => a.monthlyUsd! - b.monthlyUsd!);
     const selected = candidates.find(s => config.platform === "auto" || s.platform === config.platform) ?? null;
     const monthlyUsd = selected?.monthlyUsd ?? null;
     const status = monthlyUsd === null ? "unknown" : budget === null ? "no_budget" : monthlyUsd > budget ? "over" : "within";
-    return { dau: input.dau, selected, cheapest: candidates[0] ?? null, monthlyUsd, status };
+    const opportunities: ReturnType<typeof savings>[] = [];
+    const cheapest = candidates[0] ?? null;
+    if (selected && monthlyUsd !== null && input.runtime !== "undecided") {
+      const plan = previewPlan(selected.platform, input.runtime, selected.database, input.dau);
+      opportunities.push(...optimizePlan(plan, decision).opportunities);
+      const signals = input.detected;
+      if (input.runtime === "server" && database === "none" && signals.frameworks.includes("next") &&
+          signals.frameworks.every(f => ["next", "react"].includes(f)) &&
+          ![signals.database, signals.cache, signals.auth, signals.storage, signals.ai].some(s => s.length)) {
+        const target = estimatePlanCost(previewPlan(selected.platform, "static", "none", input.dau));
+        if (target && target.total < monthlyUsd)
+          opportunities.push(savings("Next.js server → static export (" + selected.platform + ")", monthlyUsd, target.total,
+            "Only if no SSR, server actions or API routes are needed. Build with output: 'export' and verify all routes, images and hosting costs.", decision));
+      }
+      if (cheapest && cheapest.monthlyUsd !== null && cheapest.monthlyUsd < monthlyUsd &&
+          cheapest.cache === selected.cache && input.runtime === "static")
+        opportunities.push(savings("Static storage " + selected.platform + " → " + cheapest.platform, monthlyUsd, cheapest.monthlyUsd,
+          "Compare request, egress, CDN and migration costs before switching providers. Storage only.", decision));
+      opportunities.sort((a,b) => b.monthlySavingsUsd - a.monthlySavingsUsd);
+    }
+    return { dau: input.dau, selected, cheapest, monthlyUsd, status, overBudgetUsd: overage(monthlyUsd, budget), opportunities };
   }
   const current = scenario(project);
-  const opportunities: ReturnType<typeof savings>[] = [];
-  const { selected, monthlyUsd, cheapest } = current;
-  if (selected && monthlyUsd !== null && project.runtime !== "undecided") {
-    const plan = previewPlan(selected.platform, project.runtime, selected.database, dau);
-    opportunities.push(...optimizePlan(plan).opportunities);
-    const signals = project.detected;
-    if (project.runtime === "server" && database === "none" && signals.frameworks.includes("next") &&
-        signals.frameworks.every(f => ["next", "react"].includes(f)) &&
-        ![signals.database, signals.cache, signals.auth, signals.storage, signals.ai].some(s => s.length)) {
-      const target = estimatePlanCost(previewPlan(selected.platform, "static", "none", dau));
-      if (target && target.total < monthlyUsd)
-        opportunities.push(savings("Next.js server → static export (" + selected.platform + ")", monthlyUsd, target.total,
-          "Only if no SSR, server actions or API routes are needed. Build with output: 'export' and verify all routes, images and hosting costs."));
-    }
-    if (cheapest && cheapest.monthlyUsd !== null && cheapest.monthlyUsd < monthlyUsd &&
-        cheapest.cache === selected.cache && project.runtime === "static")
-      opportunities.push(savings("Static storage " + selected.platform + " → " + cheapest.platform, monthlyUsd, cheapest.monthlyUsd,
-        "Compare request, egress, CDN and migration costs before switching providers. Storage only."));
-    opportunities.sort((a,b) => b.monthlySavingsUsd - a.monthlySavingsUsd);
-  }
   const traffic = [];
   for (const factor of [2, 5, 10]) {
     traffic.push({ factor, ...scenario(await analyzeFiles(cached, { dau: dau * factor })) });
@@ -82,7 +78,7 @@ export async function analyzeAgent(args: Record<string, unknown>, read: Reader =
   if (current.status === "unknown") alerts.push("estimate_unavailable");
   if (profit !== null && profit < 0) alerts.push("negative_margin");
   return {
-    ...current, database, budget, alerts, traffic, opportunities,
+    ...current, database, budget, alerts, traffic,
     economics: { revenue, aiCost, totalUsd: total, profitUsd: profit,
       marginPercent: profit === null || !revenue ? null : round(profit / revenue * 100) },
     runtime: project.runtime, reason: project.reason, detected: project.detected,

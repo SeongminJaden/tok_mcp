@@ -4,6 +4,7 @@
  */
 
 import type { Platform, ArchitecturePlan } from "../types/index.js";
+import type { DecisionOptions } from "../agent/decision.js";
 import { optimizePlan } from "../agent/optimize.js";
 import { calculateCost, costAssumptions } from "../data/pricing.js";
 
@@ -29,9 +30,11 @@ interface CostInput {
 
 export async function handleEstimateCost(args: unknown) {
   if (args && typeof args === "object" && "design" in args) {
-    const report = optimizePlan(args.design as ArchitecturePlan);
+    const report = optimizePlan(args.design as ArchitecturePlan, args as DecisionOptions);
     return { structuredContent: report, content: [{ type: "text", text: JSON.stringify(report) }] };
   }
+  if (args && typeof args === "object" && ("budget" in args || "migrationCost" in args))
+    throw Error("Pass a full design to compare savings against budget or migration cost.");
   const input = args as CostInput;
 
   if (!input.platform || !input.compute || !input.database) {

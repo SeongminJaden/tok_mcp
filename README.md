@@ -159,6 +159,20 @@ node release/tok-agent.mjs optimize design.json --json
 
 `opportunities`는 각각 원본과 비교한 후보입니다. 절감액은 합산하지 마세요. 실제 사용량과 청구서를 조회하거나 인프라를 변경하지 않습니다. `cost: null`은 산정 불가이며 빈 목록은 지원 범위에서 후보를 찾지 못했다는 뜻입니다.
 
+### 전환 비용과 예산 비교
+
+```sh
+node release/tok-agent.mjs optimize design.json --budget 70 --migration-cost 50
+node release/tok-agent.mjs --platform aws --dau 500 --budget 70 --migration-cost 50 --json
+node release/tok-agent.mjs --platform aws --base main --head HEAD --max-increase 10 --budget 70 --fail-on-budget
+```
+
+- 위 예제에서 전환 비용이 $50이라면 월 $6.80 절감 시 8개월째에 회수하고 첫해에는 $31.60을 절약합니다. 변경 후 월 예산을 넘는 금액은 `remainingOverBudgetUsd`입니다. 전환 비용은 각 후보에 한 번씩 독립적으로 적용하며 월 예산에서는 제외합니다. 입력을 생략하면 회수 기간과 첫해 순절감액은 `null`입니다.
+- Fargate CPU 변경 후 최대 태스크 수에 여유가 있으면 태스크 한 개를 월 730시간 추가로 돌리는 경우도 비교합니다. 이 예제의 월 $75.64는 기존보다 $2.99 더 비쌉니다. `extraTask.monthlySavingsUsd`가 음수면 비용이 증가합니다.
+- 프로젝트 분석은 DAU 2·5·10배에서 각각 설계를 다시 계산합니다. `traffic[].opportunities`에서 각 규모별 후보와 검증 조건을 확인하세요. 후보는 규모별로 달라질 수 있습니다. 실제 부하 테스트 결과는 아닙니다.
+- MCP `tok_agent` 또는 설계를 전달하는 `estimate_cost`에 `budget`과 `migrationCost`를 지정할 수 있습니다. JS에서는 `optimizePlan(design, { budget: 70, migrationCost: 50 })`을 사용하세요.
+- Git 비교의 `--max-increase 10`은 월 예상 비용 증가가 $10을 초과할 때 실패합니다. `--base`가 필요하고 `--watch`와 함께 쓸 수 없습니다. `--fail-on-budget`은 최적화 전 비용을 검사합니다. 한도 이내는 종료 코드 0, 초과는 2, 판정 불가는 3입니다. 두 검사를 함께 쓰면 판정 불가가 우선합니다.
+
 ## 기존 프로젝트 분석
 
 저장소 루트에서 `npm ci` 후 아래 명령으로 데모를 분석합니다. npm 0.4.0부터는 분석할 프로젝트에서 `npx -y tok_mcp@0.4.0 analyze --json`도 사용할 수 있습니다.

@@ -34,6 +34,12 @@ test("local branch comparison, budget exit codes, economics and redacted weekly 
   assert.equal(r.comparison.before.monthlyUsd,1.25);
   assert.equal(r.monthlyUsd,34.26);
   assert.equal(r.comparison.deltaUsd,33.01);
+  const blocked = run(...args,"--max-increase","33");
+  assert.equal(blocked.status,2);
+  assert.equal(JSON.parse(blocked.stdout).comparison.increaseStatus,"over");
+  assert.equal(run(...args,"--max-increase","33.01").status,0);
+  assert.equal(run("--max-increase","0").status,1);
+  assert.equal(run(...args,"--max-increase","1","--watch","3").status,1);
   assert.equal(r.economics.profitUsd,55.74);
   assert.deepEqual(r.traffic.map(x=>x.dau),[1000,2500,5000]);
   assert.doesNotMatch(check.stdout,/SENSITIVE_FIXTURE/);
@@ -51,6 +57,7 @@ test("local branch comparison, budget exit codes, economics and redacted weekly 
   assert.deepEqual((await readdir(cwd)).sort(),[".git","next.config.mjs","package.json"]);
   await writeFile(join(cwd,"package.json"),"{}");
   assert.equal(run("--budget","0","--fail-on-budget").status,3);
+  assert.equal(run(...args,"--max-increase","0").status,3);
   for (const invalid of [["--base","--upload-pack"],["--head","HEAD:package.json"],["--budget","NaN"],["--watch","0"],["--fail-on-budget"]])
     assert.equal(run(...invalid).status,1);
 });
@@ -132,4 +139,37 @@ test("project recommendations preserve budget and gate static export on server d
     const report = await analyze({[dep]:"1"});
     assert.ok(!report.opportunities.some(o=>o.change.includes("static export")));
   }
+});
+
+test("decision costs, capacity risk and budget gates use the original design", async t=>{
+  const {cwd,run} = await fixture(t);
+  const {designArchitecture,optimizePlan} = await import("../dist/index.js");
+  const plan = designArchitecture({platform:"aws",description:"fixture",serviceType:"web-api",dau:500,monthlyBudget:70});
+  await writeFile(join(cwd,"design.json"),JSON.stringify(plan));
+  const args = ["optimize","design.json","--budget","70","--migration-cost","50"];
+  const checked = run(...args,"--fail-on-budget","--json");
+  assert.equal(checked.status,2);
+  const result = JSON.parse(checked.stdout);
+  assert.equal(result.overBudgetUsd,2.65);
+  const [row] = result.opportunities;
+  assert.equal(row.remainingOverBudgetUsd,0);
+  assert.equal(row.paybackMonths,8);
+  assert.equal(row.firstYearNetSavingsUsd,31.6);
+  assert.deepEqual(row.extraTask,{monthlyUsd:75.64,monthlySavingsUsd:-2.99});
+  assert.match(run(...args).stdout,/extra cost \$2.99/);
+  assert.equal(run(...args,"--migration-cost","0").status,1);
+  assert.equal(run(...args,"--record").status,1);
+  assert.equal(run("optimize","design.json","--migration-cost","-1").status,1);
+  assert.throws(()=>optimizePlan(plan,{migrationCost:Infinity}));
+  assert.equal(optimizePlan(plan).opportunities[0].firstYearNetSavingsUsd,null);
+  assert.equal(optimizePlan(plan,{migrationCost:0}).opportunities[0].paybackMonths,0);
+  plan.compute.maxInstances=1;
+  const [loss]=optimizePlan(plan,{migrationCost:88.4,budget:60}).opportunities;
+  assert.equal(loss.firstYearNetSavingsUsd,-6.8);
+  assert.equal(loss.paybackMonths,13);
+  assert.equal(loss.remainingOverBudgetUsd,5.85);
+  assert.equal(loss.extraTask,null);
+  plan.database.primary.multiAz=true;
+  await writeFile(join(cwd,"design.json"),JSON.stringify(plan));
+  assert.equal(run(...args,"--fail-on-budget").status,3);
 });

@@ -1,3 +1,4 @@
+import { usdAmount } from "./decision.js";
 import { optimizePlan } from "./optimize.js";
 import { readSmallFile } from "../tools/read-small.js";
 import { costAssumptions } from "../data/pricing.js";
@@ -9,9 +10,9 @@ import { history, monday, sample, weeks } from "./history.js";
 
 const usage = `Tok Agent · local deployment cost review
   tok-agent [--dau 500] [--platform auto|aws|gcp] [--database auto|none|required]
-            [--budget USD] [--revenue USD --ai-cost USD] [--base REF] [--head REF]
+            [--budget USD] [--migration-cost USD] [--revenue USD --ai-cost USD] [--base REF] [--head REF] [--max-increase USD]
             [--record] [--watch SECONDS] [--json | --html] [--fail-on-budget]
-  tok-agent optimize DESIGN.json [--json]
+  tok-agent optimize DESIGN.json [--budget USD] [--migration-cost USD] [--json] [--fail-on-budget]
   tok-agent history|weekly [--json]
 
 Read the current Node project or a local Git commit. No requests to Tok or AI providers.
@@ -20,6 +21,7 @@ Watch records snapshots until Ctrl+C. Weeks start Monday in Korea. Estimates are
 function parse(argv: string[]) {
   const args: Record<string, unknown> = {};
   const flags = new Set<string>();
+  let maxIncrease: number | null = null;
   let base: string | undefined, head: string | undefined, watch = 0;
   for (let i=0; i<argv.length; i++) {
     const key = argv[i];
@@ -31,26 +33,29 @@ function parse(argv: string[]) {
     if (key === "--base") base = value;
     else if (key === "--head") head = value;
     else if (key === "--platform" || key === "--database") args[key.slice(2)] = value;
+    else if (key === "--max-increase" && /^\d+(\.\d+)?$/.test(value)) maxIncrease = usdAmount(Number(value));
     else if (key === "--watch" && /^\d+$/.test(value) && +value >= 1 && +value <= 86400) watch = +value;
-    else if (["--budget","--dau","--revenue","--ai-cost"].includes(key) && /^\d+(\.\d+)?$/.test(value))
-      args[key === "--ai-cost" ? "aiCost" : key.slice(2)] = Number(value);
+    else if (["--budget","--migration-cost","--dau","--revenue","--ai-cost"].includes(key) && /^\d+(\.\d+)?$/.test(value))
+      args[key === "--ai-cost" ? "aiCost" : key === "--migration-cost" ? "migrationCost" : key.slice(2)] = Number(value);
     else throw Error(usage);
   }
-  if (flags.has("--html") && (watch || flags.has("--json") || base)) throw Error(usage);
+  if (flags.has("--html") && (watch || flags.has("--json") || base || args.migrationCost !== undefined)) throw Error(usage);
   if (watch && flags.has("--fail-on-budget")) throw Error(usage);
   if (flags.has("--fail-on-budget") && args.budget === undefined) throw Error("--fail-on-budget requires --budget.");
-  options(args);
-  return { args, base, head, watch, flags };
+  if (maxIncrease !== null && (!base || watch)) throw Error("--max-increase requires --base and cannot be used with --watch.");
+  const validated = options(args);
+  return { args, base, head, watch, flags, maxIncrease, validated };
 }
 
-async function review({args,base,head}: ReturnType<typeof parse>) {
+async function review({args,base,head,maxIncrease}: ReturnType<typeof parse>) {
   const sha = head ? await revision(head) : null;
   const current = await analyzeAgent(args, sha ? atCommit(sha) : undefined);
   if (!base) return { ...current, head: sha, comparison: null };
   const before = await revision(base);
   const prior = await analyzeAgent(args, atCommit(before));
   const delta = current.monthlyUsd === null || prior.monthlyUsd === null ? null : round(current.monthlyUsd - prior.monthlyUsd);
-  return { ...current, head: sha, comparison: { base: before, before: prior.selected, previousRuntime: prior.runtime,
+  const increaseStatus = maxIncrease === null ? null : delta === null ? "unknown" : delta > maxIncrease ? "over" : "within";
+  return { ...current, head: sha, comparison: { maxIncreaseUsd: maxIncrease, increaseStatus, base: before, before: prior.selected, previousRuntime: prior.runtime,
     previousDatabase: prior.database, deltaUsd: delta } };
 }
 
@@ -60,6 +65,12 @@ function showSavings(rows: ReturnType<typeof optimizePlan>["opportunities"]) {
   for (const row of rows) {
     console.log(row.change, "$" + row.beforeUsd.toFixed(2), "→ $" + row.afterUsd.toFixed(2),
       "· save $" + row.monthlySavingsUsd.toFixed(2) + "/mo · $" + row.annualSavingsUsd.toFixed(2) + "/yr · " + row.savingsPercent + "%");
+    if (row.remainingOverBudgetUsd !== null) console.log(row.remainingOverBudgetUsd === 0
+      ? "  Within monthly budget" : "  Still over budget by $" + row.remainingOverBudgetUsd.toFixed(2) + "/mo");
+    if (row.firstYearNetSavingsUsd !== null)
+      console.log("  Payback:", row.paybackMonths, "months · first-year net savings: $" + row.firstYearNetSavingsUsd.toFixed(2));
+    if (row.extraTask) console.log("  With one extra task all month: $" + row.extraTask.monthlyUsd.toFixed(2),
+      "· " + (row.extraTask.monthlySavingsUsd < 0 ? "extra cost" : "savings"), "$" + Math.abs(row.extraTask.monthlySavingsUsd).toFixed(2));
     console.log("  Check:", row.check);
   }
 }
@@ -71,13 +82,18 @@ function display(result: Awaited<ReturnType<typeof review>>, json: boolean) {
   console.log("Tok Agent ·", result.head?.slice(0,10) ?? "working tree", "·", result.runtime, "· DAU", result.dau);
   console.log("Monthly estimate", usd(result.monthlyUsd), selected?.platform ?? "unpriced", "· DB", result.database,
     "· Budget", usd(result.budget), result.status);
+  if (result.overBudgetUsd) console.log("Over budget by $" + result.overBudgetUsd.toFixed(2) + "/mo");
   if (cheapest) console.log("Lowest priced candidate", cheapest.platform, usd(cheapest.monthlyUsd));
   showSavings(result.opportunities);
   if (comparison) console.log("Base", comparison.base.slice(0,10), comparison.before?.platform ?? "—",
     usd(comparison.before?.monthlyUsd ?? null), "→", usd(result.monthlyUsd), "· Δ", usd(comparison.deltaUsd));
+  if (comparison && comparison.maxIncreaseUsd !== null)
+    console.log("Monthly increase limit", usd(comparison.maxIncreaseUsd), comparison.increaseStatus);
   if (alerts.length) console.log("⚠", alerts.join(", "));
   console.table([result, ...result.traffic].map(row => ({ DAU: row.dau, platform: row.selected?.platform ?? "—",
-    compute: row.selected?.compute ?? "—", USD: usd(row.monthlyUsd), budget: row.status })));
+    compute: row.selected?.compute ?? "—", USD: usd(row.monthlyUsd), budget: row.status,
+    "Largest conditional saving": row.opportunities[0]?.change ?? "—",
+    "Save/mo": usd(row.opportunities[0]?.monthlySavingsUsd ?? null) })));
   if (economics.profitUsd !== null) console.log("Monthly contribution after AI and infrastructure", usd(economics.profitUsd),
     economics.marginPercent === null ? "" : economics.marginPercent + "%");
   console.log(result.reason, result.assumptions, result.limits);
@@ -86,21 +102,29 @@ function display(result: Awaited<ReturnType<typeof review>>, json: boolean) {
 export async function runAgent(argv: string[]) {
   if (argv[0] === "--help" || argv[0] === "-h") return console.log(usage);
   if (argv[0] === "optimize") {
-    if (!argv[1] || argv[1].startsWith("-") || argv.length > 3 || (argv.length === 3 && argv[2] !== "--json"))
-      throw Error(usage);
+    if (!argv[1] || argv[1].startsWith("-")) throw Error(usage);
+    const { validated, flags } = parse(argv.slice(2));
+    for (const flag of flags)
+      if (!["--budget","--migration-cost","--json","--fail-on-budget"].includes(flag)) throw Error(usage);
+    const { budget, migrationCost } = validated;
     let report;
     try {
       const raw = await readSmallFile(argv[1]);
       const data = JSON.parse(raw ?? "null");
       const plan = data.design ?? data;
       if (!plan.meta?.platform || !plan.meta.region || !plan.storage) throw Error();
-      report = optimizePlan(plan);
+      report = optimizePlan(plan, { budget: budget ?? undefined, migrationCost: migrationCost ?? undefined });
     } catch {
       throw Error("Expected a readable Tok architecture design JSON file (max 512 KiB).");
     }
-    if (argv[2]) return console.log(JSON.stringify(report));
+    if (flags.has("--fail-on-budget")) {
+      if (!report.cost) process.exitCode = 3;
+      else if (report.overBudgetUsd) process.exitCode = 2;
+    }
+    if (flags.has("--json")) return console.log(JSON.stringify(report));
     if (!report.cost) return console.log("Estimate unavailable for this design.");
     console.log("Current design · $" + report.cost.total.toFixed(2) + "/mo");
+    if (report.overBudgetUsd) console.log("Over budget by $" + report.overBudgetUsd.toFixed(2) + "/mo");
     if (!report.opportunities.length) console.log("No lower-cost option found in the supported checks.");
     showSavings(report.opportunities);
     console.log(costAssumptions);
@@ -136,10 +160,10 @@ export async function runAgent(argv: string[]) {
       last = signature;
       failures = 0;
       lastSuccess = at;
-      if (flags.has("--fail-on-budget")) {
-        if (result.status === "over") process.exitCode = 2;
-        if (result.status === "unknown") process.exitCode = 3;
-      }
+      const increase = result.comparison?.increaseStatus;
+      const budget = flags.has("--fail-on-budget") ? result.status : null;
+      if (increase === "unknown" || budget === "unknown") process.exitCode = 3;
+      else if (increase === "over" || budget === "over") process.exitCode = 2;
     } catch (error) {
       if (!watch) throw error;
       failures++;

@@ -2,6 +2,7 @@
  * MCP 도구 정의
  */
 
+import { decisionProperties } from "../agent/decision.js";
 import { contextEvaluationTool } from "./evaluate-context.js";
 import { Tool } from "@modelcontextprotocol/sdk/types.js";
 
@@ -160,6 +161,7 @@ export const tools: Tool[] = [
     inputSchema: {
       type: "object" as const,
       properties: {
+        ...decisionProperties,
         design: { type: "object", description: "설계 전체 / Full design returned by design_architecture" },
         platform: {
           type: "string",
